@@ -43,5 +43,6 @@ class ProfileController extends GetxController {
 
   void logout() {
     AppConfig.showWarning(title: 'Logged Out', message: 'Captain session ended safely.');
+    Get.offAllNamed(Routes.LOGIN);
   }
 }

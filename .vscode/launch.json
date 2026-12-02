@@ -1,0 +1,25 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Go Jatra Rider (Debug)",
+      "request": "launch",
+      "type": "dart",
+      "args": [
+        "--no-dds"
+      ]
+    },
+    {
+      "name": "Go Jatra Rider (Profile)",
+      "request": "launch",
+      "type": "dart",
+      "flutterMode": "profile"
+    },
+    {
+      "name": "Go Jatra Rider (Release)",
+      "request": "launch",
+      "type": "dart",
+      "flutterMode": "release"
+    }
+  ]
+}

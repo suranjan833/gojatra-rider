@@ -154,8 +154,9 @@ class GoJatraMcpServer {
       case 'tools/call':
         final name = params['name'] as String?;
         final args = params['arguments'] as Map<String, dynamic>? ?? {};
-        if (name == null)
+        if (name == null) {
           return _err(id, -32602, 'Missing tool name in params');
+        }
         return _executeTool(id, name, args);
 
       case 'resources/list':

@@ -3,6 +3,10 @@ part of 'app_pages.dart';
 
 abstract class Routes {
   Routes._();
+  static const LANGUAGE_SELECTION = _Paths.LANGUAGE_SELECTION;
+  static const LOGIN = _Paths.LOGIN;
+  static const KYC_SUBMISSION = _Paths.KYC_SUBMISSION;
+  static const ONBOARDING = _Paths.ONBOARDING;
   static const BOTTOM_NAV = _Paths.BOTTOM_NAV;
   static const HOME = _Paths.HOME;
   static const ACCEPT_RIDE = _Paths.ACCEPT_RIDE;
@@ -15,6 +19,10 @@ abstract class Routes {
 
 abstract class _Paths {
   _Paths._();
+  static const LANGUAGE_SELECTION = '/language-selection';
+  static const LOGIN = '/login';
+  static const KYC_SUBMISSION = '/kyc-submission';
+  static const ONBOARDING = '/onboarding';
   static const BOTTOM_NAV = '/bottom-nav';
   static const HOME = '/home';
   static const ACCEPT_RIDE = '/accept-ride';

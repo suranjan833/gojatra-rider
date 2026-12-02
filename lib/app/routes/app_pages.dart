@@ -10,6 +10,14 @@ import '../modules/home/bindings/home_binding.dart';
 import '../modules/home/views/home_view.dart';
 import '../modules/kyc_documents/bindings/kyc_documents_binding.dart';
 import '../modules/kyc_documents/views/kyc_documents_view.dart';
+import '../modules/kyc_submission/bindings/kyc_submission_binding.dart';
+import '../modules/kyc_submission/views/kyc_submission_view.dart';
+import '../modules/language_selection/bindings/language_selection_binding.dart';
+import '../modules/language_selection/views/language_selection_view.dart';
+import '../modules/login/bindings/login_binding.dart';
+import '../modules/login/views/login_view.dart';
+import '../modules/onboarding/bindings/onboarding_binding.dart';
+import '../modules/onboarding/views/onboarding_view.dart';
 import '../modules/profile/bindings/profile_binding.dart';
 import '../modules/profile/views/profile_view.dart';
 import '../modules/safety_centre/bindings/safety_centre_binding.dart';
@@ -22,9 +30,32 @@ part 'app_routes.dart';
 class AppPages {
   AppPages._();
 
-  static const INITIAL = Routes.BOTTOM_NAV;
+  static const INITIAL = Routes.LANGUAGE_SELECTION;
 
   static final routes = [
+    GetPage(
+      name: _Paths.LANGUAGE_SELECTION,
+      page: () => const LanguageSelectionView(),
+      binding: LanguageSelectionBinding(),
+    ),
+    GetPage(
+      name: _Paths.LOGIN,
+      page: () => const LoginView(),
+      binding: LoginBinding(),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage(
+      name: _Paths.KYC_SUBMISSION,
+      page: () => const KycSubmissionView(),
+      binding: KycSubmissionBinding(),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage(
+      name: _Paths.ONBOARDING,
+      page: () => const OnboardingView(),
+      binding: OnboardingBinding(),
+      transition: Transition.rightToLeft,
+    ),
     GetPage(
       name: _Paths.BOTTOM_NAV,
       page: () => const BottomNavView(),
