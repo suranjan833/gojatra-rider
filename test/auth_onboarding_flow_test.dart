@@ -133,6 +133,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(controller.canSubmitKyc, isTrue);
 
+      // Verify Others section renders & supports adding/removing images
+      expect(find.text('Others'), findsOneWidget);
+      expect(find.text('Add Image'), findsOneWidget);
+
+      controller.addSimulatedOtherImage('Commercial Permit');
+      await tester.pumpAndSettle();
+      expect(controller.otherImages.length, 1);
+      expect(find.text('1 added'), findsOneWidget);
+      expect(find.text('Commercial Permit'), findsOneWidget);
+
+      controller.removeOtherImage(controller.otherImages.first.id);
+      await tester.pumpAndSettle();
+      expect(controller.otherImages.isEmpty, isTrue);
+
       tester.view.resetPhysicalSize();
       tester.view.resetDevicePixelRatio();
     });

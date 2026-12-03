@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/config/app_typography.dart';
 import '../../../../app/data/config/appcolor.dart';
 import '../controllers/kyc_submission_controller.dart';
+import 'widgets/other_kyc_images_widget.dart';
 import 'widgets/selfie_capture_card_widget.dart';
 
 class KycSubmissionView extends GetView<KycSubmissionController> {
@@ -154,6 +155,9 @@ class KycSubmissionView extends GetView<KycSubmissionController> {
                         );
                       });
                     }),
+
+                    // 3. Others Section (Add additional images)
+                    const OtherKycImagesWidget(),
                   ],
                 ),
               ),

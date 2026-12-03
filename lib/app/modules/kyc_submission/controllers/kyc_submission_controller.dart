@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../data/config/app_config.dart';
 import '../../../routes/app_pages.dart';
@@ -18,9 +19,24 @@ class KycDocRequirement {
   }) : isUploaded = uploaded.obs;
 }
 
+class OtherKycImageItem {
+  final String id;
+  final String label;
+  final String? imagePath;
+
+  const OtherKycImageItem({
+    required this.id,
+    required this.label,
+    this.imagePath,
+  });
+}
+
 class KycSubmissionController extends GetxController {
   final isSelfieCaptured = false.obs;
   final isSubmitting = false.obs;
+  final otherImages = <OtherKycImageItem>[].obs;
+
+  final ImagePicker _picker = ImagePicker();
 
   final List<KycDocRequirement> requiredDocs = [
     KycDocRequirement(
@@ -73,6 +89,60 @@ class KycSubmissionController extends GetxController {
         message: '${doc.title} uploaded for KYC review.',
       );
     }
+  }
+
+  Future<void> pickOtherImage({
+    required ImageSource source,
+    String label = 'Other Document',
+  }) async {
+    HapticFeedback.selectionClick();
+    try {
+      final XFile? picked = await _picker.pickImage(
+        source: source,
+        imageQuality: 80,
+      );
+      if (picked != null) {
+        final cleanLabel =
+            label.trim().isEmpty ? 'Other Document' : label.trim();
+        otherImages.add(
+          OtherKycImageItem(
+            id: 'other_${DateTime.now().microsecondsSinceEpoch}',
+            label: cleanLabel,
+            imagePath: picked.path,
+          ),
+        );
+        AppConfig.showSuccess(
+          title: 'Image Added',
+          message: '$cleanLabel added to Others.',
+        );
+      }
+    } on MissingPluginException {
+      addSimulatedOtherImage(label);
+    } catch (e) {
+      AppConfig.showError(
+        title: 'Image Picker Error',
+        message: 'Could not pick image. Please try again.',
+      );
+    }
+  }
+
+  void addSimulatedOtherImage([String label = 'Other Document']) {
+    final cleanLabel = label.trim().isEmpty ? 'Other Document' : label.trim();
+    otherImages.add(
+      OtherKycImageItem(
+        id: 'other_${DateTime.now().microsecondsSinceEpoch}',
+        label: cleanLabel,
+      ),
+    );
+    AppConfig.showSuccess(
+      title: 'Image Added',
+      message: '$cleanLabel added to Others.',
+    );
+  }
+
+  void removeOtherImage(String id) {
+    HapticFeedback.selectionClick();
+    otherImages.removeWhere((item) => item.id == id);
   }
 
   Future<void> submitKycAndContinue() async {
