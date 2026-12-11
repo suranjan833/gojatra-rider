@@ -300,9 +300,38 @@ class RiderApiService {
     }
   }
 
-  Future<ApiResult> toggleDuty(bool isOnline) {
-    return _postJson('/app/api/rider/dashboard/home', {
+  Future<ApiResult> getDutyStatus() async {
+    try {
+      final url = '$baseUrl/app/api/rider/dashboard/duty';
+      _log('GET $url');
+      final res = await client
+          .get(
+            Uri.parse(url),
+            headers: _headers(),
+          )
+          .timeout(const Duration(seconds: 15));
+      return _parseResponse(res, endpoint: '/app/api/rider/dashboard/duty');
+    } catch (e) {
+      _log('GET ERROR /app/api/rider/dashboard/duty -> $e');
+      return const ApiResult(
+        success: false,
+        statusCode: 0,
+        message: 'Network error: Unable to fetch duty status.',
+      );
+    }
+  }
+
+  Future<ApiResult> toggleDuty(
+    bool isOnline, {
+    String? reason,
+    double? lat,
+    double? lng,
+  }) {
+    return _postJson('/app/api/rider/dashboard/duty', {
       'is_online': isOnline,
+      if (reason != null && reason.isNotEmpty) 'reason': reason,
+      'lat': ?lat,
+      'lng': ?lng,
     });
   }
 

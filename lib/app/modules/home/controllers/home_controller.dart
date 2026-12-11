@@ -8,6 +8,8 @@ class HomeController extends GetxController {
   final RiderApiService _api = RiderApiService.instance;
 
   final isOnline = false.obs;
+  final isTogglingDuty = false.obs;
+  final hasActiveSubscription = false.obs;
   final todayEarnings = 0.0.obs;
   final completedTrips = 0.obs;
   final captainRating = 5.0.obs;
@@ -34,8 +36,25 @@ class HomeController extends GetxController {
   void onInit() {
     super.onInit();
     if (_api.authToken != null && _api.authToken!.isNotEmpty) {
-      fetchLiveDashboard();
+      refreshDashboard();
     }
+  }
+
+  Future<void> refreshDashboard() async {
+    await Future.wait([
+      fetchLiveDashboard(),
+      fetchDutyStatus(),
+    ]);
+  }
+
+  Future<void> fetchDutyStatus() async {
+    if (_api.authToken == null || _api.authToken!.isEmpty) return;
+    final res = await _api.getDutyStatus();
+    if (!res.success || res.data == null) return;
+
+    isOnline.value = res.data!['is_online'] == true;
+    kycStatus.value = res.data!['kyc_status']?.toString() ?? kycStatus.value;
+    isDocumentsValid.value = kycStatus.value == 'approved';
   }
 
   Future<void> fetchLiveDashboard() async {
@@ -50,6 +69,7 @@ class HomeController extends GetxController {
       kycStatus.value = profile['kyc_status']?.toString() ?? 'incomplete';
       isDocumentsValid.value = kycStatus.value == 'approved';
     }
+    hasActiveSubscription.value = res.data!['active_subscription'] != null;
     if (stats != null) {
       todayEarnings.value =
           double.tryParse('${stats['today_earnings'] ?? 0}') ?? 0.0;
@@ -63,6 +83,7 @@ class HomeController extends GetxController {
   }
 
   Future<void> toggleDuty() async {
+    if (isTogglingDuty.value) return;
     HapticFeedback.mediumImpact();
     final wantOnline = !isOnline.value;
 
@@ -74,34 +95,73 @@ class HomeController extends GetxController {
       return;
     }
 
-    if (_api.authToken != null && _api.authToken!.isNotEmpty) {
+    if (_api.authToken == null || _api.authToken!.isEmpty) {
+      AppConfig.showError(
+        title: 'Login Required'.tr,
+        message: 'Please login to update duty status.'.tr,
+      );
+      return;
+    }
+
+    isTogglingDuty.value = true;
+    try {
       final res = await _api.toggleDuty(wantOnline);
       if (!res.success) {
         AppConfig.showError(title: 'Duty Update Failed'.tr, message: res.message);
         return;
       }
-    }
 
-    isOnline.value = wantOnline;
-    if (wantOnline) {
-      AppConfig.showSuccess(
-        title: 'Ready for Duty'.tr,
-        message: 'You are now ONLINE and visible to riders.'.tr,
-      );
-    } else {
-      AppConfig.showInfo(
-        title: 'Duty Status'.tr,
-        message: 'You are now OFFLINE. Turn online anytime.'.tr,
-      );
+      isOnline.value = res.data?['is_online'] == true;
+      if (res.data?.containsKey('has_active_subscription') == true) {
+        hasActiveSubscription.value =
+            res.data?['has_active_subscription'] == true;
+      }
+
+      if (isOnline.value) {
+        AppConfig.showSuccess(
+          title: 'Ready for Duty'.tr,
+          message: res.message.isNotEmpty
+              ? res.message
+              : 'You are now ONLINE and visible to riders.'.tr,
+        );
+      } else {
+        AppConfig.showInfo(
+          title: 'Duty Status'.tr,
+          message: res.message.isNotEmpty
+              ? res.message
+              : 'You are now OFFLINE. Turn online anytime.'.tr,
+        );
+      }
+    } finally {
+      isTogglingDuty.value = false;
     }
   }
 
-  void goOfflineWithReason(String reason) {
-    selectedOfflineReason.value = reason;
-    isOnline.value = false;
-    AppConfig.showInfo(
-      title: 'Duty Offline'.tr,
-      message: 'Shift paused: @reason'.trParams({'reason': reason}),
-    );
+  Future<void> goOfflineWithReason(String reason) async {
+    if (isTogglingDuty.value) return;
+    if (_api.authToken == null || _api.authToken!.isEmpty) {
+      AppConfig.showError(
+        title: 'Login Required'.tr,
+        message: 'Please login to update duty status.'.tr,
+      );
+      return;
+    }
+
+    isTogglingDuty.value = true;
+    try {
+      final res = await _api.toggleDuty(false, reason: reason);
+      if (!res.success) {
+        AppConfig.showError(title: 'Duty Update Failed'.tr, message: res.message);
+        return;
+      }
+      selectedOfflineReason.value = reason;
+      isOnline.value = res.data?['is_online'] == true;
+      AppConfig.showInfo(
+        title: 'Duty Offline'.tr,
+        message: 'Shift paused: @reason'.trParams({'reason': reason}),
+      );
+    } finally {
+      isTogglingDuty.value = false;
+    }
   }
 }

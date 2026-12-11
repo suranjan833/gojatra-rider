@@ -31,8 +31,12 @@ class HomeView extends GetView<HomeController> {
         ],
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.only(
+        child: RefreshIndicator(
+          onRefresh: controller.refreshDashboard,
+          color: AppColors.deepForestGreen,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.only(
             left: 20.w,
             right: 20.w,
             top: 16.h,
@@ -155,7 +159,9 @@ class HomeView extends GetView<HomeController> {
                         activeTrackColor: AppColors.primaryMuted,
                         inactiveThumbColor: AppColors.warmBeige,
                         inactiveTrackColor: AppColors.softSlate.withValues(alpha: 0.4),
-                        onChanged: (_) => controller.toggleDuty(),
+                        onChanged: controller.isTogglingDuty.value
+                            ? null
+                            : (_) => controller.toggleDuty(),
                       ),
                     ],
                   ),
@@ -396,6 +402,7 @@ class HomeView extends GetView<HomeController> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
