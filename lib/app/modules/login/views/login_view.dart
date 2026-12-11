@@ -244,7 +244,66 @@ class LoginView extends GetView<LoginController> {
             ),
           ),
         ),
-        SizedBox(height: 28.h),
+        SizedBox(height: 16.h),
+
+        // 30-second Resend OTP Timer / Button
+        Obx(() {
+          final secs = controller.resendSeconds.value;
+          final formatted = '00:${secs.toString().padLeft(2, '0')}';
+          return Center(
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (secs > 0) ...[
+                  Icon(
+                    Iconsax.timer_1,
+                    size: 15.sp,
+                    color: AppColors.softSlate,
+                  ),
+                  SizedBox(width: 6.w),
+                  Text(
+                    'Resend OTP in $formatted',
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.softSlate,
+                    ),
+                  ),
+                ] else ...[
+                  Text(
+                    'Didn\'t receive OTP? ',
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      color: AppColors.softSlate,
+                    ),
+                  ),
+                  InkWell(
+                    onTap: controller.isLoading.value
+                        ? null
+                        : controller.resendOtp,
+                    borderRadius: BorderRadius.circular(8.r),
+                    child: Padding(
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 6.w, vertical: 4.h),
+                      child: Text(
+                        'Resend OTP',
+                        style: TextStyle(
+                          fontSize: 13.5.sp,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.deepForestGreen,
+                          decoration: TextDecoration.underline,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          );
+        }),
+
+        SizedBox(height: 22.h),
         InkWell(
           onTap: () {
             HapticFeedback.mediumImpact();

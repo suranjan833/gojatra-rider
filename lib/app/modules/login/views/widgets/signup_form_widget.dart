@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../data/config/app_typography.dart';
 import '../../../../data/config/appcolor.dart';
 import '../../controllers/login_controller.dart';
+import 'dob_calendar_sheet_widget.dart';
 
 class SignupFormWidget extends GetView<LoginController> {
   const SignupFormWidget({super.key});
@@ -71,8 +72,17 @@ class SignupFormWidget extends GetView<LoginController> {
         _buildLabel('Date of Birth *'),
         _buildInputField(
           controller: controller.dobController,
-          hint: 'DD/MM/YYYY',
+          hint: 'Tap to select DD/MM/YYYY',
           icon: Iconsax.calendar_1,
+          readOnly: true,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            controller.initCalendarFromText();
+            Get.bottomSheet(
+              const DobCalendarSheetWidget(),
+              isScrollControlled: true,
+            );
+          },
         ),
         SizedBox(height: 14.h),
 
@@ -82,6 +92,11 @@ class SignupFormWidget extends GetView<LoginController> {
           hint: '10-digit family or friend number',
           icon: Iconsax.call,
           keyboardType: TextInputType.phone,
+          maxLength: 10,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(10),
+          ],
         ),
         SizedBox(height: 16.h),
 
@@ -265,20 +280,37 @@ class SignupFormWidget extends GetView<LoginController> {
     required IconData icon,
     TextInputType keyboardType = TextInputType.text,
     TextCapitalization textCapitalization = TextCapitalization.none,
+    bool readOnly = false,
+    VoidCallback? onTap,
+    int? maxLength,
+    List<TextInputFormatter>? inputFormatters,
   }) {
     return TextField(
       controller: controller,
       keyboardType: keyboardType,
       textCapitalization: textCapitalization,
+      readOnly: readOnly,
+      enableInteractiveSelection: !readOnly,
+      onTap: onTap,
+      maxLength: maxLength,
+      inputFormatters: inputFormatters,
       style: TextStyle(
         fontSize: 14.sp,
         fontWeight: FontWeight.w600,
         color: AppColors.nearBlack,
       ),
       decoration: InputDecoration(
+        counterText: '',
         hintText: hint,
         hintStyle: TextStyle(fontSize: 13.sp, color: AppColors.textMuted),
         prefixIcon: Icon(icon, size: 18.sp, color: AppColors.deepForestGreen),
+        suffixIcon: readOnly
+            ? Icon(
+                Icons.keyboard_arrow_down_rounded,
+                size: 20.sp,
+                color: AppColors.deepForestGreen,
+              )
+            : null,
         filled: true,
         fillColor: AppColors.softWhite,
         contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),

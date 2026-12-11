@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 
+import '../data/config/app_config.dart';
 import '../modules/accept_ride/bindings/accept_ride_binding.dart';
 import '../modules/accept_ride/views/accept_ride_view.dart';
 import '../modules/bottom_nav/bindings/bottom_nav_binding.dart';
@@ -35,66 +36,66 @@ class AppPages {
   static final routes = [
     GetPage(
       name: _Paths.LANGUAGE_SELECTION,
-      page: () => const LanguageSelectionView(),
+      page: () => AppConfig.backGuard(child: const LanguageSelectionView()),
       binding: LanguageSelectionBinding(),
     ),
     GetPage(
       name: _Paths.LOGIN,
-      page: () => const LoginView(),
+      page: () => AppConfig.backGuard(child: const LoginView()),
       binding: LoginBinding(),
       transition: Transition.rightToLeft,
     ),
     GetPage(
       name: _Paths.KYC_SUBMISSION,
-      page: () => const KycSubmissionView(),
+      page: () => AppConfig.backGuard(child: const KycSubmissionView()),
       binding: KycSubmissionBinding(),
       transition: Transition.rightToLeft,
     ),
     GetPage(
       name: _Paths.ONBOARDING,
-      page: () => const OnboardingView(),
+      page: () => AppConfig.backGuard(child: const OnboardingView()),
       binding: OnboardingBinding(),
       transition: Transition.rightToLeft,
     ),
     GetPage(
       name: _Paths.BOTTOM_NAV,
-      page: () => const BottomNavView(),
+      page: () => AppConfig.backGuard(child: const BottomNavView()),
       binding: BottomNavBinding(),
     ),
     GetPage(
       name: _Paths.HOME,
-      page: () => const HomeView(),
+      page: () => AppConfig.backGuard(child: const HomeView()),
       binding: HomeBinding(),
     ),
     GetPage(
       name: _Paths.ACCEPT_RIDE,
-      page: () => const AcceptRideView(),
+      page: () => AppConfig.backGuard(child: const AcceptRideView()),
       binding: AcceptRideBinding(),
       transition: Transition.fadeIn,
     ),
     GetPage(
       name: _Paths.EARNINGS,
-      page: () => const EarningsView(),
+      page: () => AppConfig.backGuard(child: const EarningsView()),
       binding: EarningsBinding(),
     ),
     GetPage(
       name: _Paths.TRIPS,
-      page: () => const TripsView(),
+      page: () => AppConfig.backGuard(child: const TripsView()),
       binding: TripsBinding(),
     ),
     GetPage(
       name: _Paths.PROFILE,
-      page: () => const ProfileView(),
+      page: () => AppConfig.backGuard(child: const ProfileView()),
       binding: ProfileBinding(),
     ),
     GetPage(
       name: _Paths.KYC_DOCUMENTS,
-      page: () => const KycDocumentsView(),
+      page: () => AppConfig.backGuard(child: const KycDocumentsView()),
       binding: KycDocumentsBinding(),
     ),
     GetPage(
       name: _Paths.SAFETY_CENTRE,
-      page: () => const SafetyCentreView(),
+      page: () => AppConfig.backGuard(child: const SafetyCentreView()),
       binding: SafetyCentreBinding(),
     ),
   ];

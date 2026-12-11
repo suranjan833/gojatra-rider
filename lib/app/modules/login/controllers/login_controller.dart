@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,6 +22,8 @@ class LoginController extends GetxController {
   final phoneNumber = ''.obs;
   final otpCode = ''.obs;
   final isLoading = false.obs;
+  final resendSeconds = 30.obs;
+  Timer? _resendTimer;
 
   // Mandatory Sign Up fields
   final fullNameController = TextEditingController();
@@ -33,6 +37,76 @@ class LoginController extends GetxController {
 
   final phoneTextController = TextEditingController();
   final otpTextController = TextEditingController();
+
+  // Custom DOB Calendar state
+  final selectedDob = DateTime(1998, 1, 1).obs;
+  final calendarMonth = DateTime(1998, 1, 1).obs;
+  final isYearPickerOpen = false.obs;
+
+  DateTime get maxDobDate {
+    final now = DateTime.now();
+    return DateTime(now.year - 18, now.month, now.day);
+  }
+
+  void initCalendarFromText() {
+    isYearPickerOpen.value = false;
+    final raw = dobController.text.trim();
+    final parts = raw.split('/');
+    if (parts.length == 3) {
+      final d = int.tryParse(parts[0]);
+      final m = int.tryParse(parts[1]);
+      final y = int.tryParse(parts[2]);
+      if (d != null && m != null && y != null && y >= 1945) {
+        final parsed = DateTime(y, m, d);
+        selectedDob.value = parsed;
+        calendarMonth.value = DateTime(parsed.year, parsed.month, 1);
+        return;
+      }
+    }
+    final fallback = DateTime(1998, 8, 15);
+    selectedDob.value = fallback;
+    calendarMonth.value = DateTime(fallback.year, fallback.month, 1);
+  }
+
+  void toggleYearPicker() {
+    HapticFeedback.selectionClick();
+    isYearPickerOpen.value = !isYearPickerOpen.value;
+  }
+
+  void selectDobYear(int year) {
+    HapticFeedback.selectionClick();
+    final cur = selectedDob.value;
+    final maxDay = DateTime(year, cur.month + 1, 0).day;
+    final clamped = DateTime(year, cur.month, cur.day.clamp(1, maxDay));
+    selectedDob.value = clamped.isAfter(maxDobDate) ? maxDobDate : clamped;
+    calendarMonth.value =
+        DateTime(selectedDob.value.year, selectedDob.value.month, 1);
+    isYearPickerOpen.value = false;
+  }
+
+  void changeCalendarMonth(int delta) {
+    HapticFeedback.selectionClick();
+    final cur = calendarMonth.value;
+    final next = DateTime(cur.year, cur.month + delta, 1);
+    if (next.isAfter(DateTime(maxDobDate.year, maxDobDate.month, 1))) return;
+    if (next.year < 1945) return;
+    calendarMonth.value = next;
+  }
+
+  void selectDobDay(DateTime day) {
+    if (day.isAfter(maxDobDate)) return;
+    HapticFeedback.selectionClick();
+    selectedDob.value = day;
+  }
+
+  void confirmDobSelection() {
+    HapticFeedback.mediumImpact();
+    final d = selectedDob.value;
+    final dd = d.day.toString().padLeft(2, '0');
+    final mm = d.month.toString().padLeft(2, '0');
+    dobController.text = '$dd/$mm/${d.year}';
+    Get.back();
+  }
 
   @override
   void onInit() {
@@ -54,6 +128,7 @@ class LoginController extends GetxController {
 
   @override
   void onClose() {
+    _resendTimer?.cancel();
     phoneTextController.dispose();
     otpTextController.dispose();
     fullNameController.dispose();
@@ -61,6 +136,41 @@ class LoginController extends GetxController {
     emergencyPhoneController.dispose();
     vehicleRegController.dispose();
     super.onClose();
+  }
+
+  void startResendTimer() {
+    _resendTimer?.cancel();
+    resendSeconds.value = 30;
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (resendSeconds.value <= 1) {
+        resendSeconds.value = 0;
+        timer.cancel();
+      } else {
+        resendSeconds.value--;
+      }
+    });
+  }
+
+  Future<void> resendOtp() async {
+    if (resendSeconds.value > 0 || isLoading.value) return;
+    HapticFeedback.mediumImpact();
+    isLoading.value = true;
+    final res = await _api.checkRider(phoneNumber.value);
+    isLoading.value = false;
+
+    if (!res.success) {
+      AppConfig.showError(title: 'Resend Failed', message: res.message);
+      return;
+    }
+
+    final devOtp = res.data?['otp']?.toString() ?? '';
+    startResendTimer();
+    AppConfig.showSuccess(
+      title: 'OTP Resent',
+      message: devOtp.isNotEmpty
+          ? 'New 4-digit Dev OTP: $devOtp'
+          : 'A new 4-digit OTP has been sent to +91 ${phoneNumber.value}.',
+    );
   }
 
   Future<void> submitPhoneNumber() async {
@@ -86,6 +196,7 @@ class LoginController extends GetxController {
 
     final devOtp = res.data?['otp']?.toString() ?? '';
     currentStep.value = AuthStep.otpVerify;
+    startResendTimer();
     AppConfig.showSuccess(
       title: 'OTP Sent',
       message: devOtp.isNotEmpty

@@ -37,11 +37,11 @@ void main() {
             'success': true,
             'message': 'Vehicle categories fetched successfully.',
             'data': [
-              {'id': 1, 'name': 'Go Bike', 'slug': 'bike', 'base_fare': 20, 'per_km_rate': 8, 'is_coming_soon': false},
-              {'id': 2, 'name': 'Go Auto', 'slug': 'auto', 'base_fare': 30, 'per_km_rate': 12, 'is_coming_soon': false},
-              {'id': 3, 'name': 'Go Cab', 'slug': 'cab', 'base_fare': 50, 'per_km_rate': 16, 'is_coming_soon': false},
-              {'id': 4, 'name': 'Go Parcel', 'slug': 'parcel', 'base_fare': 25, 'per_km_rate': 10, 'is_coming_soon': false},
-              {'id': 5, 'name': 'Go XL', 'slug': 'xl', 'base_fare': 80, 'per_km_rate': 22, 'is_coming_soon': true},
+              {'id': 1, 'name': 'Go Bike', 'slug': 'bike', 'description': 'Quick 2-wheeler rides', 'is_coming_soon': false},
+              {'id': 2, 'name': 'Go Auto', 'slug': 'auto', 'description': 'Auto rickshaw rides', 'is_coming_soon': false},
+              {'id': 3, 'name': 'Go Cab', 'slug': 'cab', 'description': 'AC car rides', 'is_coming_soon': false},
+              {'id': 4, 'name': 'Go Parcel', 'slug': 'parcel', 'description': 'Doorstep delivery', 'is_coming_soon': false},
+              {'id': 5, 'name': 'Go XL', 'slug': 'xl', 'description': 'SUV rides', 'is_coming_soon': true},
             ],
           }),
           200,
@@ -214,6 +214,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(controller.currentStep.value, AuthStep.signUpForm);
 
+      Get.delete<LoginController>(force: true);
       tester.view.resetPhysicalSize();
       tester.view.resetDevicePixelRatio();
     });

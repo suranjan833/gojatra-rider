@@ -1,24 +1,23 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 class VehicleCategoryItem {
   final int id;
   final String name;
   final String slug;
+  final String description;
   final String iconName;
-  final double baseFare;
-  final double perKmRate;
   final bool isComingSoon;
 
   const VehicleCategoryItem({
     required this.id,
     required this.name,
     required this.slug,
+    this.description = '',
     this.iconName = 'motorbike',
-    this.baseFare = 0,
-    this.perKmRate = 0,
     this.isComingSoon = false,
   });
 
@@ -27,9 +26,8 @@ class VehicleCategoryItem {
       id: int.tryParse('${json['id'] ?? 0}') ?? 0,
       name: (json['name'] ?? '').toString(),
       slug: (json['slug'] ?? '').toString(),
-      iconName: (json['icon_name'] ?? 'motorbike').toString(),
-      baseFare: double.tryParse('${json['base_fare'] ?? 0}') ?? 0,
-      perKmRate: double.tryParse('${json['per_km_rate'] ?? 0}') ?? 0,
+      description: (json['description'] ?? '').toString(),
+      iconName: (json['icon'] ?? json['icon_name'] ?? '').toString(),
       isComingSoon: json['is_coming_soon'] == true || json['is_coming_soon'] == 1,
     );
   }
@@ -73,7 +71,14 @@ class RiderApiService {
     return headers;
   }
 
-  ApiResult _parseResponse(http.Response res) {
+  void _log(String message) {
+    if (kDebugMode) {
+      debugPrint('[RiderAPI] $message');
+    }
+  }
+
+  ApiResult _parseResponse(http.Response res, {String? endpoint}) {
+    _log('RES ${res.statusCode} ${endpoint ?? ''} -> ${res.body}');
     try {
       final decoded = jsonDecode(res.body);
       if (decoded is Map<String, dynamic>) {
@@ -89,7 +94,9 @@ class RiderApiService {
           data: data,
         );
       }
-    } catch (_) {}
+    } catch (e) {
+      _log('JSON parse error on ${endpoint ?? ''}: $e');
+    }
 
     return ApiResult(
       success: false,
@@ -99,6 +106,7 @@ class RiderApiService {
   }
 
   Future<ApiResult> _postJson(String path, Map<String, dynamic> body) async {
+    _log('POST $baseUrl$path | body=${jsonEncode(body)}');
     try {
       final res = await client
           .post(
@@ -107,9 +115,10 @@ class RiderApiService {
             body: jsonEncode(body),
           )
           .timeout(const Duration(seconds: 15));
-      return _parseResponse(res);
+      return _parseResponse(res, endpoint: path);
     } catch (e) {
-      return ApiResult(
+      _log('POST ERROR $path -> $e');
+      return const ApiResult(
         success: false,
         statusCode: 0,
         message: 'Network error: Unable to reach server.',
@@ -184,10 +193,11 @@ class RiderApiService {
         }
         request.files.add(await http.MultipartFile.fromPath('file', filePath));
 
+        _log('MULTIPART POST $uri | type=$type file=$filePath');
         final streamed =
             await client.send(request).timeout(const Duration(seconds: 25));
         final response = await http.Response.fromStream(streamed);
-        final res = _parseResponse(response);
+        final res = _parseResponse(response, endpoint: '/app/api/rider/kyc/upload');
         if (res.success && res.data?['progress'] is Map<String, dynamic>) {
           latestProgress = res.data!['progress'] as Map<String, dynamic>;
         }
@@ -221,18 +231,21 @@ class RiderApiService {
       final query = (authToken == null && phone != null && phone.isNotEmpty)
           ? '?phone=$phone'
           : '';
+      final url = '$baseUrl/app/api/rider/kyc/status$query';
+      _log('GET $url');
       final res = await client
           .get(
-            Uri.parse('$baseUrl/app/api/rider/kyc/status$query'),
+            Uri.parse(url),
             headers: _headers(),
           )
           .timeout(const Duration(seconds: 15));
-      final parsed = _parseResponse(res);
+      final parsed = _parseResponse(res, endpoint: '/app/api/rider/kyc/status$query');
       if (parsed.success && parsed.data != null) {
         latestProgress = parsed.data;
       }
       return parsed;
-    } catch (_) {
+    } catch (e) {
+      _log('GET ERROR /app/api/rider/kyc/status -> $e');
       return const ApiResult(
         success: false,
         statusCode: 0,
@@ -251,14 +264,17 @@ class RiderApiService {
 
   Future<ApiResult> getDashboard() async {
     try {
+      final url = '$baseUrl/app/api/rider/dashboard/home';
+      _log('GET $url');
       final res = await client
           .get(
-            Uri.parse('$baseUrl/app/api/rider/dashboard/home'),
+            Uri.parse(url),
             headers: _headers(),
           )
           .timeout(const Duration(seconds: 15));
-      return _parseResponse(res);
-    } catch (_) {
+      return _parseResponse(res, endpoint: '/app/api/rider/dashboard/home');
+    } catch (e) {
+      _log('GET ERROR /app/api/rider/dashboard/home -> $e');
       return const ApiResult(
         success: false,
         statusCode: 0,
@@ -274,13 +290,16 @@ class RiderApiService {
   }
 
   Future<List<VehicleCategoryItem>> getVehicleCategories() async {
+    final url = '$baseUrl/app/api/vehicles/list';
+    _log('GET $url');
     try {
       final res = await client
           .get(
-            Uri.parse('$baseUrl/app/api/vehicles/list'),
+            Uri.parse(url),
             headers: _headers(),
           )
           .timeout(const Duration(seconds: 15));
+      _log('RES ${res.statusCode} /app/api/vehicles/list -> ${res.body}');
       final decoded = jsonDecode(res.body);
       if (decoded is Map<String, dynamic> &&
           decoded['success'] == true &&
@@ -291,7 +310,9 @@ class RiderApiService {
             .where((item) => item.slug.isNotEmpty)
             .toList();
       }
-    } catch (_) {}
+    } catch (e) {
+      _log('GET ERROR /app/api/vehicles/list -> $e');
+    }
     return [];
   }
 

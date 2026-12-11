@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -130,6 +131,126 @@ class AppConfig {
         ),
       ),
       duration: const Duration(seconds: 3),
+    );
+  }
+
+  /// Wraps a page so the system back button never pops the route directly;
+  /// it shows the leave-app confirmation dialog instead.
+  static Widget backGuard({required Widget child}) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        showExitConfirmDialog();
+      },
+      child: child,
+    );
+  }
+
+  static void showExitConfirmDialog() {
+    if (Get.context == null) return;
+    HapticFeedback.mediumImpact();
+    Get.dialog(
+      Dialog(
+        backgroundColor: AppColors.softWhite,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24.r),
+          side: BorderSide(color: AppColors.warmBeige, width: 1.w),
+        ),
+        child: Padding(
+          padding: EdgeInsets.all(22.r),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 52.r,
+                height: 52.r,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryLight,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppColors.deepForestGreen.withValues(alpha: 0.25),
+                    width: 1.w,
+                  ),
+                ),
+                child: Icon(
+                  Iconsax.logout,
+                  size: 24.sp,
+                  color: AppColors.deepForestGreen,
+                ),
+              ),
+              SizedBox(height: 14.h),
+              Text(
+                'Leave GO JATRA Captain?',
+                textAlign: TextAlign.center,
+                style: AppTypography.headingLarge.copyWith(
+                  fontSize: 17.sp,
+                  color: AppColors.nearBlack,
+                ),
+              ),
+              SizedBox(height: 6.h),
+              Text(
+                'Are you sure you want to exit the app?',
+                textAlign: TextAlign.center,
+                style: AppTypography.cardDetails.copyWith(
+                  fontSize: 13.sp,
+                  color: AppColors.softSlate,
+                ),
+              ),
+              SizedBox(height: 20.h),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: Size(0, 44.h),
+                        side: BorderSide(color: AppColors.error, width: 1.w),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14.r),
+                        ),
+                      ),
+                      onPressed: () {
+                        Get.back();
+                        SystemNavigator.pop();
+                      },
+                      child: Text(
+                        'Exit App',
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.error,
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 10.w),
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => Get.back(),
+                      borderRadius: BorderRadius.circular(14.r),
+                      child: Container(
+                        height: 44.h,
+                        decoration: BoxDecoration(
+                          gradient: AppColors.primaryGradient,
+                          borderRadius: BorderRadius.circular(14.r),
+                        ),
+                        child: Center(
+                          child: Text(
+                            'Stay',
+                            style: AppTypography.primaryButton.copyWith(
+                              fontSize: 13.5.sp,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

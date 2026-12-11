@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -28,6 +29,7 @@ void main() {
         return GetMaterialApp(
           title: "Go Jatra Rider",
           debugShowCheckedModeBanner: false,
+          enableLog: kDebugMode,
           initialRoute: AppPages.INITIAL,
           getPages: AppPages.routes,
           localizationsDelegates: const [
