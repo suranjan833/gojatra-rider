@@ -3,8 +3,8 @@ import 'package:get/get.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../data/config/app_typography.dart';
 import '../../../../app/data/config/appcolor.dart';
+import '../../../data/config/app_typography.dart';
 import '../controllers/kyc_submission_controller.dart';
 import 'widgets/other_kyc_images_widget.dart';
 import 'widgets/selfie_capture_card_widget.dart';
@@ -40,8 +40,53 @@ class KycSubmissionView extends GetView<KycSubmissionController> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Obx(() {
+                      final reason = controller.rejectionReason.value;
+                      if (reason.isEmpty) return const SizedBox.shrink();
+                      return Container(
+                        width: double.infinity,
+                        margin: EdgeInsets.only(bottom: 14.h),
+                        padding: EdgeInsets.all(14.r),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEE2E2),
+                          borderRadius: BorderRadius.circular(14.r),
+                          border: Border.all(color: AppColors.error, width: 1.w),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(Iconsax.warning_2, size: 18.sp, color: AppColors.error),
+                            SizedBox(width: 10.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Application Rejected — Action Needed',
+                                    style: TextStyle(
+                                      fontSize: 12.5.sp,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.error,
+                                    ),
+                                  ),
+                                  SizedBox(height: 3.h),
+                                  Text(
+                                    reason,
+                                    style: TextStyle(
+                                      fontSize: 11.5.sp,
+                                      color: AppColors.nearBlack,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+
                     Text(
-                      'Submit your selfie & documents to activate your Captain account.',
+                      'Submit your selfie & all 4 required documents to activate your Captain account.',
                       style: AppTypography.supportingCopy.copyWith(
                         fontSize: 13.5.sp,
                         color: AppColors.softSlate,
@@ -66,6 +111,8 @@ class KycSubmissionView extends GetView<KycSubmissionController> {
                     ...controller.requiredDocs.map((doc) {
                       return Obx(() {
                         final uploaded = doc.isUploaded.value;
+                        final rejected = doc.isRejected.value;
+                        final isUploading = controller.uploadingDocId.value == doc.id;
                         return Container(
                           width: double.infinity,
                           margin: EdgeInsets.only(bottom: 10.h),
@@ -74,9 +121,11 @@ class KycSubmissionView extends GetView<KycSubmissionController> {
                             color: AppColors.softWhite,
                             borderRadius: BorderRadius.circular(16.r),
                             border: Border.all(
-                              color: uploaded
-                                  ? AppColors.freshGreen
-                                  : AppColors.warmBeige,
+                              color: rejected
+                                  ? AppColors.error
+                                  : uploaded
+                                      ? AppColors.freshGreen
+                                      : AppColors.warmBeige,
                               width: 1.w,
                             ),
                           ),
@@ -86,19 +135,25 @@ class KycSubmissionView extends GetView<KycSubmissionController> {
                                 width: 40.r,
                                 height: 40.r,
                                 decoration: BoxDecoration(
-                                  color: uploaded
-                                      ? AppColors.primaryLight
-                                      : AppColors.surfaceWarm,
+                                  color: rejected
+                                      ? const Color(0xFFFEE2E2)
+                                      : uploaded
+                                          ? AppColors.primaryLight
+                                          : AppColors.surfaceWarm,
                                   borderRadius: BorderRadius.circular(10.r),
                                 ),
                                 child: Icon(
-                                  uploaded
-                                      ? Iconsax.tick_circle
-                                      : Iconsax.document_upload,
+                                  rejected
+                                      ? Iconsax.close_circle
+                                      : uploaded
+                                          ? Iconsax.tick_circle
+                                          : Iconsax.document_upload,
                                   size: 20.sp,
-                                  color: uploaded
-                                      ? AppColors.freshGreen
-                                      : AppColors.deepForestGreen,
+                                  color: rejected
+                                      ? AppColors.error
+                                      : uploaded
+                                          ? AppColors.freshGreen
+                                          : AppColors.deepForestGreen,
                                 ),
                               ),
                               SizedBox(width: 12.w),
@@ -107,7 +162,7 @@ class KycSubmissionView extends GetView<KycSubmissionController> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      doc.title,
+                                      '${doc.title} *',
                                       style: TextStyle(
                                         fontSize: 13.5.sp,
                                         fontWeight: FontWeight.w700,
@@ -116,10 +171,12 @@ class KycSubmissionView extends GetView<KycSubmissionController> {
                                     ),
                                     SizedBox(height: 2.h),
                                     Text(
-                                      doc.subtitle,
+                                      rejected && doc.rejectionReason.value.isNotEmpty
+                                          ? 'Rejected: ${doc.rejectionReason.value}'
+                                          : doc.subtitle,
                                       style: TextStyle(
                                         fontSize: 11.sp,
-                                        color: AppColors.softSlate,
+                                        color: rejected ? AppColors.error : AppColors.softSlate,
                                       ),
                                     ),
                                   ],
@@ -127,25 +184,32 @@ class KycSubmissionView extends GetView<KycSubmissionController> {
                               ),
                               SizedBox(width: 8.w),
                               InkWell(
-                                onTap: () => controller.uploadDocument(doc.id),
+                                onTap: isUploading ? null : () => controller.uploadDocument(doc.id),
                                 borderRadius: BorderRadius.circular(10.r),
                                 child: Container(
-                                  padding: EdgeInsets.symmetric(
-                                      horizontal: 12.w, vertical: 7.h),
+                                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
                                   decoration: BoxDecoration(
-                                    color: uploaded
-                                        ? AppColors.primaryLight
-                                        : AppColors.deepForestGreen,
+                                    color: rejected
+                                        ? AppColors.error
+                                        : uploaded
+                                            ? AppColors.primaryLight
+                                            : AppColors.deepForestGreen,
                                     borderRadius: BorderRadius.circular(10.r),
                                   ),
                                   child: Text(
-                                    uploaded ? 'Uploaded' : 'Upload',
+                                    isUploading
+                                        ? '...'
+                                        : rejected
+                                            ? 'Re-upload'
+                                            : uploaded
+                                                ? 'Uploaded'
+                                                : 'Upload',
                                     style: TextStyle(
                                       fontSize: 11.5.sp,
                                       fontWeight: FontWeight.w700,
-                                      color: uploaded
-                                          ? AppColors.deepForestGreen
-                                          : Colors.white,
+                                      color: (rejected || !uploaded)
+                                          ? Colors.white
+                                          : AppColors.deepForestGreen,
                                     ),
                                   ),
                                 ),
@@ -156,7 +220,7 @@ class KycSubmissionView extends GetView<KycSubmissionController> {
                       });
                     }),
 
-                    // 3. Others Section (Add additional images)
+                    // 3. Others Section (Optional)
                     const OtherKycImagesWidget(),
                   ],
                 ),
@@ -168,16 +232,12 @@ class KycSubmissionView extends GetView<KycSubmissionController> {
               padding: EdgeInsets.all(16.r),
               decoration: BoxDecoration(
                 color: AppColors.softWhite,
-                border: Border(
-                  top: BorderSide(color: AppColors.warmBeige, width: 1.w),
-                ),
+                border: Border(top: BorderSide(color: AppColors.warmBeige, width: 1.w)),
               ),
               child: Obx(() {
                 final ready = controller.canSubmitKyc;
                 return InkWell(
-                  onTap: controller.isSubmitting.value
-                      ? null
-                      : controller.submitKycAndContinue,
+                  onTap: controller.isSubmitting.value ? null : controller.submitKycAndContinue,
                   borderRadius: BorderRadius.circular(18.r),
                   child: Container(
                     width: double.infinity,

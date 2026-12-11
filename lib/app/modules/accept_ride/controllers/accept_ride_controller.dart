@@ -34,12 +34,16 @@ class AcceptRideController extends GetxController {
 
   Timer? _countdownTimer;
   Timer? _waitTimer;
-  int _mockIndex = 0;
 
   @override
   void onInit() {
     super.onInit();
-    loadNewRequest();
+    final arg = Get.arguments;
+    if (arg is RideRequestModel) {
+      loadNewRequest(arg);
+    } else if (arg is Map<String, dynamic>) {
+      loadNewRequest(RideRequestModel.fromJson(arg));
+    }
   }
 
   @override
@@ -49,16 +53,17 @@ class AcceptRideController extends GetxController {
     super.onClose();
   }
 
-  void loadNewRequest() {
+  void loadNewRequest([RideRequestModel? ride]) {
     _countdownTimer?.cancel();
     _waitTimer?.cancel();
-    _mockIndex++;
-    currentRide.value = (_mockIndex % 2 == 1)
-        ? RideRequestModel.mockDefault()
-        : RideRequestModel.mockSecondary();
+    currentRide.value = ride;
+
+    if (ride == null) {
+      return;
+    }
 
     status.value = RideRequestStatus.incoming;
-    remainingSeconds.value = currentRide.value?.timeoutSeconds ?? 20;
+    remainingSeconds.value = ride.timeoutSeconds;
     timerProgress.value = 1.0;
     isNavigating.value = false;
     swipeProgress.value = 0.0;

@@ -120,7 +120,7 @@ class LoginView extends GetView<LoginController> {
                   decoration: InputDecoration(
                     counterText: '',
                     border: InputBorder.none,
-                    hintText: '8334001120',
+                    hintText: '9876543210',
                     hintStyle: TextStyle(
                       fontSize: 16.sp,
                       color: AppColors.textMuted,
@@ -146,7 +146,7 @@ class LoginView extends GetView<LoginController> {
               SizedBox(width: 8.w),
               Expanded(
                 child: Text(
-                  'Existing Captain: 8334001120 • Any other 10-digit number starts Sign Up + KYC.',
+                  'Enter your 10-digit mobile number to receive an OTP. New Captains will be guided through Sign Up & KYC.',
                   style: TextStyle(
                     fontSize: 11.5.sp,
                     fontWeight: FontWeight.w600,
@@ -160,27 +160,31 @@ class LoginView extends GetView<LoginController> {
         SizedBox(height: 28.h),
 
         // Continue CTA
-        InkWell(
-          onTap: controller.submitPhoneNumber,
-          borderRadius: BorderRadius.circular(18.r),
-          child: Container(
-            width: double.infinity,
-            height: 54.h,
-            decoration: BoxDecoration(
-              gradient: AppColors.primaryGradient,
-              borderRadius: BorderRadius.circular(18.r),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.deepForestGreen.withValues(alpha: 0.3),
-                  blurRadius: 16.r,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: Center(
-              child: Text(
-                'Continue',
-                style: AppTypography.primaryButton.copyWith(fontSize: 16.sp),
+        Obx(
+          () => InkWell(
+            onTap: controller.isLoading.value ? null : controller.submitPhoneNumber,
+            borderRadius: BorderRadius.circular(18.r),
+            child: Container(
+              width: double.infinity,
+              height: 54.h,
+              decoration: BoxDecoration(
+                gradient: AppColors.primaryGradient,
+                borderRadius: BorderRadius.circular(18.r),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.deepForestGreen.withValues(alpha: 0.3),
+                    blurRadius: 16.r,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Center(
+                child: controller.isLoading.value
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    : Text(
+                        'Continue',
+                        style: AppTypography.primaryButton.copyWith(fontSize: 16.sp),
+                      ),
               ),
             ),
           ),

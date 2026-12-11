@@ -1,21 +1,25 @@
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+
 import '../../../data/config/app_config.dart';
+import '../../../data/services/rider_api_service.dart';
 
 class HomeController extends GetxController {
-  final isOnline = true.obs;
-  final todayEarnings = 1420.50.obs;
-  final completedTrips = 8.obs;
-  final captainRating = 4.92.obs;
-  final acceptanceRate = '96%'.obs;
+  final RiderApiService _api = RiderApiService.instance;
 
-  // Pre-flight checks per features.md
+  final isOnline = false.obs;
+  final todayEarnings = 0.0.obs;
+  final completedTrips = 0.obs;
+  final captainRating = 5.0.obs;
+  final acceptanceRate = '100%'.obs;
+  final kycStatus = 'incomplete'.obs;
+
+  // Pre-flight checks
   final isGpsEnabled = true.obs;
   final isNetworkConnected = true.obs;
   final isDocumentsValid = true.obs;
   final isVehicleSelected = true.obs;
 
-  // Duty parameters
   final selectedOfflineReason = RxnString();
   final demandLevel = 'High Demand'.obs;
   final batteryOptimizedLocation = true.obs;
@@ -26,19 +30,69 @@ class HomeController extends GetxController {
       isDocumentsValid.value &&
       isVehicleSelected.value;
 
-  void toggleDuty() {
+  @override
+  void onInit() {
+    super.onInit();
+    if (_api.authToken != null && _api.authToken!.isNotEmpty) {
+      fetchLiveDashboard();
+    }
+  }
+
+  Future<void> fetchLiveDashboard() async {
+    final res = await _api.getDashboard();
+    if (!res.success || res.data == null) return;
+
+    final profile = res.data!['profile'] as Map<String, dynamic>?;
+    final stats = res.data!['stats'] as Map<String, dynamic>?;
+
+    if (profile != null) {
+      isOnline.value = profile['is_online'] == true;
+      kycStatus.value = profile['kyc_status']?.toString() ?? 'incomplete';
+      isDocumentsValid.value = kycStatus.value == 'approved';
+    }
+    if (stats != null) {
+      todayEarnings.value =
+          double.tryParse('${stats['today_earnings'] ?? 0}') ?? 0.0;
+      completedTrips.value =
+          int.tryParse('${stats['today_trips'] ?? 0}') ?? 0;
+      captainRating.value =
+          double.tryParse('${stats['rating'] ?? 5.0}') ?? 5.0;
+      final acc = double.tryParse('${stats['acceptance_rate'] ?? 100}') ?? 100;
+      acceptanceRate.value = '${acc.toStringAsFixed(0)}%';
+    }
+  }
+
+  Future<void> toggleDuty() async {
     HapticFeedback.mediumImpact();
-    if (isOnline.value) {
-      isOnline.value = false;
-      AppConfig.showInfo(title: 'Duty Status', message: 'You are now OFFLINE. Turn online anytime.');
-    } else {
-      if (!allPreflightsPassed) {
-        AppConfig.showError(title: 'Pre-flight Check Incomplete', message: 'Ensure GPS, connection, and documents are valid before going online.',
-        );
+    final wantOnline = !isOnline.value;
+
+    if (wantOnline && !allPreflightsPassed) {
+      AppConfig.showError(
+        title: 'Pre-flight Check Incomplete',
+        message: 'Ensure GPS, connection, and approved KYC documents before going online.',
+      );
+      return;
+    }
+
+    if (_api.authToken != null && _api.authToken!.isNotEmpty) {
+      final res = await _api.toggleDuty(wantOnline);
+      if (!res.success) {
+        AppConfig.showError(title: 'Duty Update Failed', message: res.message);
         return;
       }
-      isOnline.value = true;
-      AppConfig.showSuccess(title: 'Ready for Duty', message: 'You are now ONLINE and visible to riders.');
+    }
+
+    isOnline.value = wantOnline;
+    if (wantOnline) {
+      AppConfig.showSuccess(
+        title: 'Ready for Duty',
+        message: 'You are now ONLINE and visible to riders.',
+      );
+    } else {
+      AppConfig.showInfo(
+        title: 'Duty Status',
+        message: 'You are now OFFLINE. Turn online anytime.',
+      );
     }
   }
 

@@ -29,7 +29,7 @@ void main() {
       expect(result['capabilities']['tools'], isNotNull);
     });
 
-    test('tools/list returns 7 registered captain tools', () async {
+    test('tools/list returns 9 registered captain tools', () async {
       final response = await server.handleJsonRpc({
         'jsonrpc': '2.0',
         'id': 2,
@@ -38,7 +38,7 @@ void main() {
 
       expect(response, isNotNull);
       final tools = response!['result']['tools'] as List<dynamic>;
-      expect(tools.length, 7);
+      expect(tools.length, 9);
 
       final toolNames = tools.map((t) => t['name'] as String).toList();
       expect(toolNames, contains('accept_incoming_ride'));
@@ -48,6 +48,25 @@ void main() {
       expect(toolNames, contains('get_active_ride'));
       expect(toolNames, contains('start_pickup_navigation'));
       expect(toolNames, contains('verify_passenger_otp'));
+      expect(toolNames, contains('check_rider_number'));
+      expect(toolNames, contains('verify_rider_otp'));
+    });
+
+    test('tools/call check_rider_number validates 10-digit input', () async {
+      final invalidResp = await server.handleJsonRpc({
+        'jsonrpc': '2.0',
+        'id': 10,
+        'method': 'tools/call',
+        'params': {
+          'name': 'check_rider_number',
+          'arguments': {'phone': '123'},
+        },
+      });
+      expect(invalidResp!['result']['isError'], isTrue);
+      expect(
+        invalidResp['result']['content'].first['text'],
+        contains('Invalid 10-digit phone'),
+      );
     });
 
     test('tools/call accept_incoming_ride returns accepted status and OTP', () async {
@@ -115,7 +134,7 @@ void main() {
         'params': {'uri': 'captain://profile'},
       });
       final contents = readResp!['result']['contents'] as List<dynamic>;
-      expect(contents.first['text'], contains('Subrata Roy'));
+      expect(contents.first['text'], contains('SBS'));
       expect(contents.first['text'], contains('WB 02 AK 4920'));
     });
 

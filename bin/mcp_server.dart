@@ -247,13 +247,38 @@ class GoJatraMcpServer {
         'required': ['otp'],
       },
     },
+    {
+      'name': 'check_rider_number',
+      'description': 'Checks a 10-digit Captain phone number against the live API and sends OTP.',
+      'inputSchema': {
+        'type': 'object',
+        'properties': {
+          'phone': {'type': 'string'},
+          'base_url': {'type': 'string'},
+        },
+        'required': ['phone'],
+      },
+    },
+    {
+      'name': 'verify_rider_otp',
+      'description': 'Verifies Captain OTP against live API and returns onboarding progress.',
+      'inputSchema': {
+        'type': 'object',
+        'properties': {
+          'phone': {'type': 'string'},
+          'otp': {'type': 'string'},
+          'base_url': {'type': 'string'},
+        },
+        'required': ['phone', 'otp'],
+      },
+    },
   ];
 
-  Map<String, dynamic> _executeTool(
+  Future<Map<String, dynamic>> _executeTool(
     dynamic id,
     String name,
     Map<String, dynamic> args,
-  ) {
+  ) async {
     dynamic payload;
     bool isError = false;
 
@@ -322,6 +347,41 @@ class GoJatraMcpServer {
         };
         break;
 
+      case 'check_rider_number':
+        final phone = (args['phone'] ?? '').toString().trim();
+        final baseUrl =
+            (args['base_url'] ?? 'https://api.gojatra.in').toString();
+        if (phone.length != 10) {
+          isError = true;
+          payload = {'success': false, 'message': 'Invalid 10-digit phone'};
+        } else {
+          final apiRes = await _postApi(
+            '$baseUrl/app/api/rider/auth/check_rider',
+            {'phone': phone},
+          );
+          isError = !(apiRes['success'] == true);
+          payload = apiRes;
+        }
+        break;
+
+      case 'verify_rider_otp':
+        final phone = (args['phone'] ?? '').toString().trim();
+        final otp = (args['otp'] ?? '').toString().trim();
+        final baseUrl =
+            (args['base_url'] ?? 'https://api.gojatra.in').toString();
+        if (phone.length != 10 || otp.length != 4) {
+          isError = true;
+          payload = {'success': false, 'message': 'Invalid phone or 4-digit OTP'};
+        } else {
+          final apiRes = await _postApi(
+            '$baseUrl/app/api/rider/auth/verify_otp',
+            {'phone': phone, 'otp': otp},
+          );
+          isError = !(apiRes['success'] == true);
+          payload = apiRes;
+        }
+        break;
+
       default:
         return _err(id, -32601, 'Unknown tool: $name');
     }
@@ -360,7 +420,7 @@ class GoJatraMcpServer {
     dynamic data;
     if (uri == 'captain://profile') {
       data = {
-        'name': 'Subrata Roy',
+        'name': 'SBS',
         'vehicle': 'WB 02 AK 4920',
         'rating': captainRating,
       };
@@ -397,6 +457,30 @@ class GoJatraMcpServer {
       'description': 'Safety assistance prompt for emergency handling and dispatcher alerting.',
     },
   ];
+
+  Future<Map<String, dynamic>> _postApi(
+    String url,
+    Map<String, dynamic> body,
+  ) async {
+    final client = HttpClient();
+    try {
+      final req = await client
+          .postUrl(Uri.parse(url))
+          .timeout(const Duration(seconds: 12));
+      req.headers.set('Content-Type', 'application/json');
+      req.headers.set('Accept', 'application/json');
+      req.write(jsonEncode(body));
+      final res = await req.close().timeout(const Duration(seconds: 12));
+      final raw = await utf8.decoder.bind(res).join();
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) return decoded;
+      return {'success': false, 'statusCode': res.statusCode, 'raw': raw};
+    } catch (e) {
+      return {'success': false, 'message': 'API request failed: $e'};
+    } finally {
+      client.close(force: true);
+    }
+  }
 
   Map<String, dynamic> _err(dynamic id, int code, String msg) => {
     'jsonrpc': '2.0',

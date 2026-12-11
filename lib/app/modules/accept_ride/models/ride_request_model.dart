@@ -49,53 +49,37 @@ class RideRequestModel {
     this.timeoutSeconds = 20,
   });
 
-  factory RideRequestModel.mockDefault() {
-    return const RideRequestModel(
-      id: 'GJ-84920',
-      passengerName: 'mera passenger',
-      passengerPhone: '+91 98301 22849',
-      passengerRating: 4.88,
-      passengerTripsCount: 142,
-      serviceType: 'Go Comfort',
-      fare: 245.50,
-      tripDistanceKm: 7.8,
-      tripDurationMinutes: 22,
-      pickupAddress: 'Salt Lake Sector V, Webel More',
-      pickupLandmark: 'Opposite RDB Cinema, Gate 2',
-      pickupDistanceKm: 1.1,
-      pickupEtaMinutes: 4,
-      dropoffAddress: 'Park Street Metro Station',
-      dropoffLandmark: 'Exit Gate 1, Jawaharlal Nehru Rd',
-      paymentMethod: 'Cash on Drop',
-      otp: '5824',
-      isSurge: true,
-      surgeMultiplier: 1.25,
-      timeoutSeconds: 20,
-    );
-  }
-
-  factory RideRequestModel.mockSecondary() {
-    return const RideRequestModel(
-      id: 'GJ-91823',
-      passengerName: 'Rahul Banerjee',
-      passengerPhone: '+91 98310 99412',
-      passengerRating: 4.95,
-      passengerTripsCount: 88,
-      serviceType: 'Go Bike',
-      fare: 110.00,
-      tripDistanceKm: 4.2,
-      tripDurationMinutes: 14,
-      pickupAddress: 'Ultadanga Crossing, Auto Stand',
-      pickupLandmark: 'Near VIP Road Underpass',
-      pickupDistanceKm: 0.6,
-      pickupEtaMinutes: 2,
-      dropoffAddress: 'City Centre 1, Salt Lake',
-      dropoffLandmark: 'Block DC, Entry Gate 3',
-      paymentMethod: 'Go Wallet (Paid)',
-      otp: '3190',
-      isSurge: false,
-      surgeMultiplier: 1.0,
-      timeoutSeconds: 20,
+  factory RideRequestModel.fromJson(Map<String, dynamic> json) {
+    return RideRequestModel(
+      id: (json['id'] ?? '').toString(),
+      passengerName: (json['passenger_name'] ?? 'Passenger').toString(),
+      passengerPhone: (json['passenger_phone'] ?? '').toString(),
+      passengerRating:
+          double.tryParse('${json['passenger_rating'] ?? 5.0}') ?? 5.0,
+      passengerTripsCount:
+          int.tryParse('${json['passenger_trips_count'] ?? 0}') ?? 0,
+      passengerAvatar: json['passenger_avatar']?.toString(),
+      serviceType: (json['service_type'] ?? 'Go Bike').toString(),
+      fare: double.tryParse('${json['fare'] ?? 0}') ?? 0.0,
+      tripDistanceKm:
+          double.tryParse('${json['trip_distance_km'] ?? 0}') ?? 0.0,
+      tripDurationMinutes:
+          int.tryParse('${json['trip_duration_minutes'] ?? 0}') ?? 0,
+      pickupAddress: (json['pickup_address'] ?? '').toString(),
+      pickupLandmark: (json['pickup_landmark'] ?? '').toString(),
+      pickupDistanceKm:
+          double.tryParse('${json['pickup_distance_km'] ?? 0}') ?? 0.0,
+      pickupEtaMinutes:
+          int.tryParse('${json['pickup_eta_minutes'] ?? 0}') ?? 0,
+      dropoffAddress: (json['dropoff_address'] ?? '').toString(),
+      dropoffLandmark: (json['dropoff_landmark'] ?? '').toString(),
+      paymentMethod: (json['payment_method'] ?? 'Cash on Drop').toString(),
+      otp: (json['otp'] ?? '').toString(),
+      isSurge: json['is_surge'] == true,
+      surgeMultiplier:
+          double.tryParse('${json['surge_multiplier'] ?? 1.0}') ?? 1.0,
+      timeoutSeconds:
+          int.tryParse('${json['timeout_seconds'] ?? 20}') ?? 20,
     );
   }
 }

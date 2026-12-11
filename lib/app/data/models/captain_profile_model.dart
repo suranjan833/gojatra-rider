@@ -81,28 +81,59 @@ class CaptainProfile {
     this.preferredLanguage = 'English',
   });
 
-  static CaptainProfile mock() {
+  static CaptainProfile empty() {
     return const CaptainProfile(
-      id: 'CPT-77291',
-      name: 'SBS Rider ',
-      phone: '+91 98301 11111',
-      email: 'sbst@gojatra.com',
-      rating: 4.92,
-      totalTrips: 1248,
-      tier: 'Diamond Captain Tier 1',
+      id: '',
+      name: 'Captain',
+      phone: '',
+      email: '',
+      rating: 5.0,
+      totalTrips: 0,
+      tier: 'Captain',
       vehicle: VehicleInfo(
-        modelName: 'Bajaj Pulsar 150',
-        registrationNumber: 'WB 02 AJ 4492',
-        color: 'Forest Green',
+        modelName: 'Not Assigned',
+        registrationNumber: '-',
+        color: '-',
         serviceType: VehicleServiceType.bike,
       ),
       emergencyContact: EmergencyContact(
-        name: 'Mera emergency',
-        relationship: 'Spouse',
-        phone: '+91 98310 98765',
+        name: 'Emergency Contact',
+        relationship: 'Contact',
+        phone: '',
       ),
       preferredNavigation: 'Google Maps',
       preferredLanguage: 'English',
+    );
+  }
+
+  factory CaptainProfile.fromJson(Map<String, dynamic> json) {
+    final vTypeRaw = (json['vehicle_type'] ?? 'bike').toString().toLowerCase();
+    final vType = VehicleServiceType.values.firstWhere(
+      (e) => e.name == vTypeRaw,
+      orElse: () => VehicleServiceType.bike,
+    );
+    return CaptainProfile(
+      id: (json['id'] ?? '').toString(),
+      name: (json['full_name'] ?? json['name'] ?? 'Captain').toString(),
+      phone: (json['phone'] ?? '').toString(),
+      email: (json['email'] ?? '').toString(),
+      rating: double.tryParse('${json['rating'] ?? 5.0}') ?? 5.0,
+      totalTrips: int.tryParse('${json['total_trips'] ?? 0}') ?? 0,
+      tier: (json['tier'] ?? 'Captain').toString(),
+      vehicle: VehicleInfo(
+        modelName: (json['vehicle_model'] ?? vType.label).toString(),
+        registrationNumber: (json['vehicle_number'] ?? '-').toString(),
+        color: (json['vehicle_color'] ?? '-').toString(),
+        serviceType: vType,
+      ),
+      emergencyContact: EmergencyContact(
+        name: (json['emergency_name'] ?? 'Emergency Contact').toString(),
+        relationship: (json['emergency_relation'] ?? 'Contact').toString(),
+        phone: (json['emergency_contact'] ?? '').toString(),
+      ),
+      preferredNavigation:
+          (json['preferred_navigation'] ?? 'Google Maps').toString(),
+      preferredLanguage: (json['preferred_language'] ?? 'English').toString(),
     );
   }
 }

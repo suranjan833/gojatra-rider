@@ -37,7 +37,7 @@ class EarningsView extends GetView<EarningsController> {
               Get.snackbar(
                 'Statement Download',
                 'Your PDF weekly settlement statement has been saved.',
-                snackPosition: SnackPosition.BOTTOM,
+                snackPosition: SnackPosition.TOP,
               );
             },
           ),

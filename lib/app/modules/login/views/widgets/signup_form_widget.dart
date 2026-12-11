@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/config/app_typography.dart';
 import '../../../../data/config/appcolor.dart';
-import '../../../../data/models/captain_profile_model.dart';
 import '../../controllers/login_controller.dart';
 
 class SignupFormWidget extends GetView<LoginController> {
@@ -61,15 +60,15 @@ class SignupFormWidget extends GetView<LoginController> {
         ),
         SizedBox(height: 18.h),
 
-        _buildLabel('Full Name (as per Driving Licence)'),
+        _buildLabel('Full Name (as per Driving Licence) *'),
         _buildInputField(
           controller: controller.fullNameController,
-          hint: 'e.g. Subhashish Das',
+          hint: 'e.g. SBS',
           icon: Iconsax.user,
         ),
         SizedBox(height: 14.h),
 
-        _buildLabel('Date of Birth (Optional)'),
+        _buildLabel('Date of Birth *'),
         _buildInputField(
           controller: controller.dobController,
           hint: 'DD/MM/YYYY',
@@ -77,7 +76,7 @@ class SignupFormWidget extends GetView<LoginController> {
         ),
         SizedBox(height: 14.h),
 
-        _buildLabel('Emergency Contact Number'),
+        _buildLabel('Emergency Contact Number *'),
         _buildInputField(
           controller: controller.emergencyPhoneController,
           hint: '10-digit family or friend number',
@@ -86,25 +85,52 @@ class SignupFormWidget extends GetView<LoginController> {
         ),
         SizedBox(height: 16.h),
 
-        _buildLabel('Select Vehicle Category'),
+        _buildLabel('Select Vehicle Category *'),
         SizedBox(height: 6.h),
         Obx(() {
-          final selected = controller.selectedVehicleType.value;
+          if (controller.isLoadingCategories.value) {
+            return Padding(
+              padding: EdgeInsets.symmetric(vertical: 12.h),
+              child: const Center(child: CircularProgressIndicator()),
+            );
+          }
+
+          final categories = controller.vehicleCategories;
+          if (categories.isEmpty) {
+            return Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Could not load vehicle categories from server.',
+                    style: TextStyle(fontSize: 12.sp, color: AppColors.error),
+                  ),
+                ),
+                TextButton(
+                  onPressed: controller.loadVehicleCategories,
+                  child: const Text('Retry'),
+                ),
+              ],
+            );
+          }
+
+          final selectedSlug = controller.selectedVehicleSlug.value;
           return Wrap(
             spacing: 8.w,
             runSpacing: 8.h,
-            children: VehicleServiceType.values.map((type) {
-              final isSelected = selected == type;
+            children: categories.map((cat) {
+              final isSelected = selectedSlug == cat.slug && !cat.isComingSoon;
               return InkWell(
-                onTap: () => controller.selectVehicleType(type),
+                onTap: () => controller.selectVehicleCategory(cat),
                 borderRadius: BorderRadius.circular(12.r),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 160),
                   padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
                   decoration: BoxDecoration(
-                    color: isSelected
-                        ? AppColors.deepForestGreen
-                        : AppColors.softWhite,
+                    color: cat.isComingSoon
+                        ? AppColors.stone
+                        : isSelected
+                            ? AppColors.deepForestGreen
+                            : AppColors.softWhite,
                     borderRadius: BorderRadius.circular(12.r),
                     border: Border.all(
                       color: isSelected
@@ -113,13 +139,40 @@ class SignupFormWidget extends GetView<LoginController> {
                       width: 1.w,
                     ),
                   ),
-                  child: Text(
-                    type.label,
-                    style: TextStyle(
-                      fontSize: 12.5.sp,
-                      fontWeight: FontWeight.w700,
-                      color: isSelected ? Colors.white : AppColors.nearBlack,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        cat.name,
+                        style: TextStyle(
+                          fontSize: 12.5.sp,
+                          fontWeight: FontWeight.w700,
+                          color: cat.isComingSoon
+                              ? AppColors.softSlate
+                              : isSelected
+                                  ? Colors.white
+                                  : AppColors.nearBlack,
+                        ),
+                      ),
+                      if (cat.isComingSoon) ...[
+                        SizedBox(width: 6.w),
+                        Container(
+                          padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFEF3C7),
+                            borderRadius: BorderRadius.circular(5.r),
+                          ),
+                          child: Text(
+                            'Coming Soon',
+                            style: TextStyle(
+                              fontSize: 9.sp,
+                              fontWeight: FontWeight.w800,
+                              color: const Color(0xFFB45309),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               );
@@ -128,7 +181,7 @@ class SignupFormWidget extends GetView<LoginController> {
         }),
         SizedBox(height: 16.h),
 
-        _buildLabel('Vehicle Registration Number'),
+        _buildLabel('Vehicle Registration Number *'),
         _buildInputField(
           controller: controller.vehicleRegController,
           hint: 'e.g. WB 02 AJ 4492',
@@ -138,44 +191,52 @@ class SignupFormWidget extends GetView<LoginController> {
         SizedBox(height: 24.h),
 
         // Submit Sign Up CTA
-        InkWell(
-          onTap: () {
-            HapticFeedback.mediumImpact();
-            controller.submitSignUp();
-          },
-          borderRadius: BorderRadius.circular(18.r),
-          child: Container(
-            width: double.infinity,
-            height: 54.h,
-            decoration: BoxDecoration(
-              gradient: AppColors.primaryGradient,
-              borderRadius: BorderRadius.circular(18.r),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.deepForestGreen.withValues(alpha: 0.3),
-                  blurRadius: 16.r,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: Center(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 14.w),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        'Continue to KYC & Selfie',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.primaryButton.copyWith(fontSize: 15.5.sp),
+        Obx(
+          () => InkWell(
+            onTap: controller.isLoading.value
+                ? null
+                : () {
+                    HapticFeedback.mediumImpact();
+                    controller.submitSignUp();
+                  },
+            borderRadius: BorderRadius.circular(18.r),
+            child: Container(
+              width: double.infinity,
+              height: 54.h,
+              decoration: BoxDecoration(
+                gradient: AppColors.primaryGradient,
+                borderRadius: BorderRadius.circular(18.r),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.deepForestGreen.withValues(alpha: 0.3),
+                    blurRadius: 16.r,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Center(
+                child: controller.isLoading.value
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    : Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 14.w),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                'Continue to KYC & Selfie',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.primaryButton
+                                    .copyWith(fontSize: 15.5.sp),
+                              ),
+                            ),
+                            SizedBox(width: 8.w),
+                            Icon(Icons.arrow_forward_rounded,
+                                size: 18.sp, color: Colors.white),
+                          ],
+                        ),
                       ),
-                    ),
-                    SizedBox(width: 8.w),
-                    Icon(Icons.arrow_forward_rounded, size: 18.sp, color: Colors.white),
-                  ],
-                ),
               ),
             ),
           ),

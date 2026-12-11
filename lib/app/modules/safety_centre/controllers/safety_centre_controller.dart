@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+
 import '../../../data/config/app_config.dart';
 import '../../../data/models/safety_incident_model.dart';
 
@@ -6,12 +7,6 @@ class SafetyCentreController extends GetxController {
   final incidentsList = <SafetyIncident>[].obs;
   final isSosTriggered = false.obs;
   final trustedContactShared = false.obs;
-
-  @override
-  void onInit() {
-    super.onInit();
-    incidentsList.assignAll(SafetyIncident.mockList());
-  }
 
   void triggerSos() {
     isSosTriggered.value = true;
@@ -31,7 +26,9 @@ class SafetyCentreController extends GetxController {
 
   void shareLiveLocationWithContact() {
     trustedContactShared.value = true;
-    AppConfig.showSuccess(title: 'Location Shared', message: 'Live tracking link sent via SMS to Sunita Das (+91 98310 98765).',
+    AppConfig.showSuccess(
+      title: 'Location Shared',
+      message: 'Live tracking link sent via SMS to your registered emergency contact.',
     );
   }
 
@@ -50,7 +47,9 @@ class SafetyCentreController extends GetxController {
       status: 'Under Investigation',
     );
     incidentsList.insert(0, incident);
-    AppConfig.showSuccess(title: 'Incident Reported', message: 'Case #$caseId recorded. Safety team will contact you within 15 minutes.',
+    AppConfig.showSuccess(
+      title: 'Incident Reported',
+      message: 'Case #$caseId recorded. Safety team will contact you within 15 minutes.',
     );
   }
 }

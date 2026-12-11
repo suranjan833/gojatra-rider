@@ -44,41 +44,29 @@ class DocumentComplianceItem {
     return expiryDate!.difference(DateTime.now()).inDays;
   }
 
-  static List<DocumentComplianceItem> mockList() {
-    return [
-      DocumentComplianceItem(
-        id: 'dl',
-        title: 'Driving Licence',
-        description: 'Commercial 2-wheeler / LM vehicle endorsement',
-        documentNumber: 'DL-WB-2018-0094821',
-        expiryDate: DateTime.now().add(const Duration(days: 820)),
-        status: DocumentStatus.verified,
-      ),
-      DocumentComplianceItem(
-        id: 'rc',
-        title: 'Vehicle Registration (RC)',
-        description: 'Valid certificate of registration for WB 02 AJ 4492',
-        documentNumber: 'RC-WB02AJ4492',
-        expiryDate: DateTime.now().add(const Duration(days: 410)),
-        status: DocumentStatus.verified,
-      ),
-      DocumentComplianceItem(
-        id: 'insurance',
-        title: 'Commercial Insurance Policy',
-        description: 'Comprehensive commercial passenger liability policy',
-        documentNumber: 'POL-ICICI-8839210',
-        expiryDate: DateTime.now().add(const Duration(days: 12)),
-        status: DocumentStatus.expiringSoon,
-        requiredActionNotice: 'Renew policy within 12 days to prevent duty interruptions.',
-      ),
-      const DocumentComplianceItem(
-        id: 'aadhaar',
-        title: 'Identity Verification (Aadhaar/PAN)',
-        description: 'Government approved identity and tax credential',
-        documentNumber: 'XXXX-XXXX-8921',
-        status: DocumentStatus.verified,
-      ),
-    ];
+  factory DocumentComplianceItem.fromJson(
+    String key,
+    Map<String, dynamic> json,
+  ) {
+    final statusRaw = (json['status'] ?? 'pending').toString().toLowerCase();
+    final uploaded = json['uploaded'] == true;
+    final status = statusRaw == 'approved' || statusRaw == 'verified'
+        ? DocumentStatus.verified
+        : statusRaw == 'rejected' || statusRaw == 'action_required'
+            ? DocumentStatus.actionRequired
+            : uploaded
+                ? DocumentStatus.underReview
+                : DocumentStatus.actionRequired;
+
+    return DocumentComplianceItem(
+      id: key,
+      title: (json['title'] ?? key.toUpperCase()).toString(),
+      description: (json['description'] ?? 'KYC verification document').toString(),
+      documentNumber: (json['doc_number'] ?? '-').toString(),
+      expiryDate: DateTime.tryParse('${json['expiry_date'] ?? ''}'),
+      status: status,
+      requiredActionNotice: (json['rejection_reason'] ?? '').toString(),
+    );
   }
 }
 
@@ -99,40 +87,15 @@ class LearningModuleItem {
     this.quizScorePercent = 0,
   });
 
-  static List<LearningModuleItem> mockList() {
-    return const [
-      LearningModuleItem(
-        id: 'safety_1',
-        title: 'Defensive Driving & Urban Safety',
-        summary: 'Safe braking distances, mirror checks, and high-speed intersections.',
-        durationMinutes: 8,
-        isCompleted: true,
-        quizScorePercent: 100,
-      ),
-      LearningModuleItem(
-        id: 'conduct_2',
-        title: 'Customer Conduct & Cleanliness',
-        summary: 'Professional communication, luggage care, and dispute mitigation.',
-        durationMinutes: 6,
-        isCompleted: true,
-        quizScorePercent: 95,
-      ),
-      LearningModuleItem(
-        id: 'emergency_3',
-        title: 'Emergency SOS & Incident Protocol',
-        summary: 'Quick trigger sequence, passenger safety, and 24/7 hotline handoff.',
-        durationMinutes: 7,
-        isCompleted: true,
-        quizScorePercent: 100,
-      ),
-      LearningModuleItem(
-        id: 'parcel_4',
-        title: 'Go Parcel Handover & OTP Proof',
-        summary: 'Package damage checks, seal integrity, and recipient verification.',
-        durationMinutes: 5,
-        isCompleted: false,
-        quizScorePercent: 0,
-      ),
-    ];
+  factory LearningModuleItem.fromJson(Map<String, dynamic> json) {
+    return LearningModuleItem(
+      id: (json['id'] ?? '').toString(),
+      title: (json['title'] ?? '').toString(),
+      summary: (json['summary'] ?? '').toString(),
+      durationMinutes: int.tryParse('${json['duration_minutes'] ?? 0}') ?? 0,
+      isCompleted: json['is_completed'] == true,
+      quizScorePercent:
+          int.tryParse('${json['quiz_score_percent'] ?? 0}') ?? 0,
+    );
   }
 }

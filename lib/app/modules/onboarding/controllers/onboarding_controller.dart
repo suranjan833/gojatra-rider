@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../data/config/app_config.dart';
+import '../../../data/services/rider_api_service.dart';
 import '../../../routes/app_pages.dart';
 
 class OnboardingSlide {
@@ -19,15 +21,20 @@ class OnboardingSlide {
 }
 
 class OnboardingController extends GetxController {
+  final RiderApiService _api = RiderApiService.instance;
+
   final currentPage = 0.obs;
+  final isCheckingStatus = false.obs;
+  final kycStatus = 'pending_approval'.obs;
+  final rejectionReason = ''.obs;
   final PageController pageController = PageController();
 
   final List<OnboardingSlide> slides = const [
     OnboardingSlide(
-      badge: 'KYC SUBMITTED',
+      badge: 'ONBOARDING IN PROGRESS',
       title: 'Welcome to\nGO JATRA Captain',
       description:
-          'Your selfie and documents are queued for fast-track verification. Learn how to maximize your daily rides safely.',
+          'Your selfie and documents are queued for admin verification. You can enter the Captain Dashboard as soon as admin approves.',
       highlight: 'Safety before speed • 24/7 Captain Support',
     ),
     OnboardingSlide(
@@ -45,6 +52,16 @@ class OnboardingController extends GetxController {
       highlight: 'Pre-flight checks • Battery-friendly GPS',
     ),
   ];
+
+  @override
+  void onInit() {
+    super.onInit();
+    final progress = _api.latestProgress;
+    if (progress != null) {
+      kycStatus.value = progress['kyc_status']?.toString() ?? 'pending_approval';
+      rejectionReason.value = progress['rejection_reason']?.toString() ?? '';
+    }
+  }
 
   @override
   void onClose() {
@@ -68,8 +85,53 @@ class OnboardingController extends GetxController {
     }
   }
 
-  void finishOnboarding() {
+  Future<void> finishOnboarding() async {
     HapticFeedback.mediumImpact();
-    Get.offAllNamed(Routes.BOTTOM_NAV);
+
+    if (_api.authToken == null || _api.authToken!.isEmpty) {
+      Get.offAllNamed(Routes.BOTTOM_NAV);
+      return;
+    }
+
+    isCheckingStatus.value = true;
+    final res = await _api.getKycStatus();
+    isCheckingStatus.value = false;
+
+    if (!res.success || res.data == null) {
+      AppConfig.showError(title: 'Status Check Failed', message: res.message);
+      return;
+    }
+
+    final status = res.data!['kyc_status']?.toString() ?? 'pending_approval';
+    final reason = res.data!['rejection_reason']?.toString() ?? '';
+    final blockReason = res.data!['block_reason']?.toString() ?? '';
+    kycStatus.value = status;
+    rejectionReason.value = reason;
+
+    if (status == 'approved') {
+      AppConfig.showSuccess(
+        title: 'Account Approved!',
+        message: 'Welcome to GO JATRA Captain Dashboard.',
+      );
+      Get.offAllNamed(Routes.BOTTOM_NAV);
+    } else if (status == 'rejected') {
+      AppConfig.showError(
+        title: 'Application Rejected',
+        message: reason.isNotEmpty
+            ? reason
+            : 'Please update and re-submit your rejected documents.',
+      );
+      Get.offAllNamed(Routes.KYC_SUBMISSION);
+    } else if (status == 'blocked') {
+      AppConfig.showError(
+        title: 'Account Blocked',
+        message: blockReason.isNotEmpty ? blockReason : 'Contact support.',
+      );
+    } else {
+      AppConfig.showInfo(
+        title: 'Onboarding in Progress',
+        message: 'Your documents are still under admin review.',
+      );
+    }
   }
 }

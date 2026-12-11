@@ -23,22 +23,37 @@ class OnboardingView extends GetView<OnboardingController> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'GO JATRA',
-                    style: AppTypography.logoWordmark.copyWith(
-                      color: AppColors.deepForestGreen,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: controller.finishOnboarding,
+                  Expanded(
                     child: Text(
-                      'Skip',
-                      style: AppTypography.secondaryAction.copyWith(
-                        fontSize: 14.sp,
-                        color: AppColors.softSlate,
+                      'GO JATRA',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.logoWordmark.copyWith(
+                        color: AppColors.deepForestGreen,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
+                  ),
+                  Flexible(
+                    child: Obx(() {
+                      final status = controller.kycStatus.value;
+                      final isApproved = status == 'approved';
+                      return TextButton(
+                        onPressed: controller.isCheckingStatus.value
+                            ? null
+                            : controller.finishOnboarding,
+                        child: Text(
+                          isApproved ? 'Skip' : 'Check Status',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.secondaryAction.copyWith(
+                            fontSize: 13.5.sp,
+                            color: AppColors.deepForestGreen,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      );
+                    }),
                   ),
                 ],
               ),

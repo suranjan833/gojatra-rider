@@ -43,16 +43,20 @@ class SafetyIncident {
     this.status = 'Under Investigation',
   });
 
-  static List<SafetyIncident> mockList() {
-    return [
-      SafetyIncident(
-        caseId: 'CASE-SAF-4401',
-        type: IncidentType.unsafePickupDrop,
-        details: 'Narrow unlit alleyway near waterlogged canal. Requested safer drop point.',
-        tripId: 'TRIP-9921',
-        reportedAt: DateTime.now().subtract(const Duration(hours: 2)),
-        status: 'Under Investigation',
-      ),
-    ];
+  factory SafetyIncident.fromJson(Map<String, dynamic> json) {
+    final typeRaw = (json['type'] ?? '').toString();
+    final type = IncidentType.values.firstWhere(
+      (e) => e.name == typeRaw,
+      orElse: () => IncidentType.other,
+    );
+    return SafetyIncident(
+      caseId: (json['case_id'] ?? '').toString(),
+      type: type,
+      details: (json['details'] ?? '').toString(),
+      tripId: json['trip_id']?.toString(),
+      reportedAt: DateTime.tryParse('${json['reported_at'] ?? ''}') ??
+          DateTime.now(),
+      status: (json['status'] ?? 'Under Investigation').toString(),
+    );
   }
 }

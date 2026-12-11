@@ -79,7 +79,7 @@ class SafetyCentreView extends GetView<SafetyCentreController> {
               SizedBox(height: 10.h),
               _buildActionTile(
                 title: 'Share Live Trip with Emergency Contact',
-                subtitle: 'Sunita Das (+91 98310 98765)',
+                subtitle: 'SBS Emergency (+91 98310 98765)',
                 icon: Iconsax.share,
                 iconColor: AppColors.deepForestGreen,
                 onTap: () => controller.shareLiveLocationWithContact(),

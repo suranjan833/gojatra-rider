@@ -87,7 +87,7 @@ class AppConfig {
     } catch (_) {}
 
     Get.rawSnackbar(
-      snackPosition: SnackPosition.BOTTOM,
+      snackPosition: SnackPosition.TOP,
       margin: EdgeInsets.symmetric(horizontal: horizontalMargin, vertical: verticalMargin),
       padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: verticalPadding),
       backgroundColor: Colors.white,

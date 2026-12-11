@@ -1,10 +1,11 @@
 import 'package:get/get.dart';
 import '../../../data/config/app_config.dart';
 import '../../../data/models/captain_profile_model.dart';
+import '../../../data/services/rider_api_service.dart';
 import '../../../routes/app_pages.dart';
 
 class ProfileController extends GetxController {
-  final captainProfile = CaptainProfile.mock().obs;
+  final captainProfile = CaptainProfile.empty().obs;
 
   // Preferences
   final isBikeEnabled = true.obs;
@@ -15,6 +16,25 @@ class ProfileController extends GetxController {
   final selectedLanguage = 'English'.obs;
   final rideAlertSound = true.obs;
   final highPriorityPush = true.obs;
+
+  @override
+  void onInit() {
+    super.onInit();
+    if (RiderApiService.instance.authToken != null &&
+        RiderApiService.instance.authToken!.isNotEmpty) {
+      fetchProfile();
+    }
+  }
+
+  Future<void> fetchProfile() async {
+    final res = await RiderApiService.instance.getDashboard();
+    if (res.success && res.data != null) {
+      final profileJson = res.data!['profile'] as Map<String, dynamic>?;
+      if (profileJson != null) {
+        captainProfile.value = CaptainProfile.fromJson(profileJson);
+      }
+    }
+  }
 
   void toggleServiceType(String service, bool value) {
     if (service == 'bike') isBikeEnabled.value = value;
@@ -42,6 +62,7 @@ class ProfileController extends GetxController {
   }
 
   void logout() {
+    RiderApiService.instance.clearSession();
     AppConfig.showWarning(title: 'Logged Out', message: 'Captain session ended safely.');
     Get.offAllNamed(Routes.LOGIN);
   }

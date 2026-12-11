@@ -1,6 +1,8 @@
 import 'package:get/get.dart';
+
 import '../../../data/config/app_config.dart';
 import '../../../data/models/document_compliance_model.dart';
+import '../../../data/services/rider_api_service.dart';
 
 class KycDocumentsController extends GetxController {
   final documentsList = <DocumentComplianceItem>[].obs;
@@ -10,35 +12,43 @@ class KycDocumentsController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    loadComplianceData();
+    if (RiderApiService.instance.authToken != null &&
+        RiderApiService.instance.authToken!.isNotEmpty) {
+      loadComplianceData();
+    }
   }
 
-  void loadComplianceData() {
-    documentsList.assignAll(DocumentComplianceItem.mockList());
-    learningModulesList.assignAll(LearningModuleItem.mockList());
+  Future<void> loadComplianceData() async {
+    final res = await RiderApiService.instance.getKycStatus();
+    if (!res.success || res.data == null) return;
+
+    final reqDocs = res.data!['required_docs'];
+    if (reqDocs is Map<String, dynamic>) {
+      final items = <DocumentComplianceItem>[];
+      reqDocs.forEach((key, value) {
+        if (value is Map<String, dynamic>) {
+          items.add(DocumentComplianceItem.fromJson(key, value));
+        }
+      });
+      documentsList.assignAll(items);
+    }
   }
 
-  void simulateDocumentUpload(String docId) async {
+  Future<void> simulateDocumentUpload(String docId) async {
     isUploading.value = true;
-    AppConfig.showInfo(title: 'Uploading Document', message: 'Encrypting and transmitting capture...');
-    await Future.delayed(const Duration(milliseconds: 900));
+    final res = await RiderApiService.instance.uploadKycDocument(type: docId);
     isUploading.value = false;
 
-    final index = documentsList.indexWhere((d) => d.id == docId);
-    if (index != -1) {
-      final doc = documentsList[index];
-      documentsList[index] = DocumentComplianceItem(
-        id: doc.id,
-        title: doc.title,
-        description: doc.description,
-        documentNumber: doc.documentNumber,
-        expiryDate: DateTime.now().add(const Duration(days: 365)),
-        status: DocumentStatus.underReview,
-        requiredActionNotice: 'Uploaded on ${DateTime.now().day}/${DateTime.now().month}. Verification in progress.',
-      );
-      AppConfig.showSuccess(title: 'Document Submitted', message: '${doc.title} uploaded successfully. Review takes up to 2 hours.',
-      );
+    if (!res.success) {
+      AppConfig.showError(title: 'Upload Failed', message: res.message);
+      return;
     }
+
+    await loadComplianceData();
+    AppConfig.showSuccess(
+      title: 'Document Submitted',
+      message: 'Document uploaded for verification.',
+    );
   }
 
   void completeLearningQuiz(String moduleId) {
@@ -53,7 +63,9 @@ class KycDocumentsController extends GetxController {
         isCompleted: true,
         quizScorePercent: 100,
       );
-      AppConfig.showSuccess(title: 'Quiz Passed 100%', message: 'Module "${module.title}" certified and stored on Go Jatra Captain server.',
+      AppConfig.showSuccess(
+        title: 'Quiz Passed 100%',
+        message: 'Module "${module.title}" certified.',
       );
     }
   }
