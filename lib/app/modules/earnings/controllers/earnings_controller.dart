@@ -79,16 +79,18 @@ class EarningsController extends GetxController {
   void requestInstantPayout() {
     if (netBalance.value <= 0) {
       AppConfig.showWarning(
-        title: 'No Balance',
-        message: 'Available payout balance is ₹0.',
+        title: 'No Balance'.tr,
+        message: 'Available payout balance is ₹0.'.tr,
       );
       return;
     }
     payoutStatus.value = 'Processing';
     AppConfig.showSuccess(
-      title: 'Payout Initiated',
-      message:
-          '₹${netBalance.value.toStringAsFixed(2)} transfer initiated to $bankAccountMasked.',
+      title: 'Payout Initiated'.tr,
+      message: '₹@amount transfer initiated to @bank.'.trParams({
+        'amount': netBalance.value.toStringAsFixed(2),
+        'bank': bankAccountMasked.value,
+      }),
     );
   }
 }

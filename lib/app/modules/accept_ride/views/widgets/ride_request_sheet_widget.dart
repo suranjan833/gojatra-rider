@@ -76,7 +76,7 @@ class RideRequestSheetWidget extends GetView<AcceptRideController> {
                             SizedBox(width: 6.w),
                             Flexible(
                               child: Text(
-                                'Incoming Request',
+                                'Incoming Request'.tr,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTypography.welcomeLabel.copyWith(
                                   fontSize: 12.sp,
@@ -97,7 +97,7 @@ class RideRequestSheetWidget extends GetView<AcceptRideController> {
                           borderRadius: BorderRadius.circular(6.r),
                         ),
                         child: Text(
-                          '${remainingSec}s left',
+                          '@secs left'.trParams({'secs': '$remainingSec'}),
                           style: AppTypography.recommendedBadge.copyWith(
                             color: remainingSec <= 5 ? AppColors.error : AppColors.deepForestGreen,
                             fontWeight: FontWeight.w800,
@@ -135,7 +135,7 @@ class RideRequestSheetWidget extends GetView<AcceptRideController> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'ESTIMATED EARNING',
+                          'ESTIMATED EARNING'.tr,
                           style: AppTypography.welcomeLabel.copyWith(
                             fontSize: 10.5.sp,
                             letterSpacing: 1.1,
@@ -166,7 +166,8 @@ class RideRequestSheetWidget extends GetView<AcceptRideController> {
                                   ),
                                 ),
                                 child: Text(
-                                  '${ride.surgeMultiplier}x Surge',
+                                  '@x Surge'
+                                      .trParams({'x': '${ride.surgeMultiplier}'}),
                                   style: AppTypography.recommendedBadge.copyWith(
                                     color: const Color(0xFFB45309),
                                     fontSize: 10.sp,

@@ -23,7 +23,7 @@ class TripsView extends GetView<TripsController> {
         elevation: 0,
         centerTitle: false,
         title: Text(
-          'Trips & Quality',
+          'Trips & Quality'.tr,
           style: AppTypography.headingLarge.copyWith(
             fontSize: 18.sp,
             color: AppColors.nearBlack,
@@ -54,7 +54,7 @@ class TripsView extends GetView<TripsController> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Trip Activity',
+                    'Trip Activity'.tr,
                     style: AppTypography.headingLarge.copyWith(
                       fontSize: 15.sp,
                       color: AppColors.nearBlack,
@@ -62,7 +62,9 @@ class TripsView extends GetView<TripsController> {
                   ),
                   Obx(
                     () => Text(
-                      '${controller.filteredTrips.length} Rides',
+                      '@count Rides'.trParams({
+                        'count': '${controller.filteredTrips.length}',
+                      }),
                       style: TextStyle(
                         fontSize: 12.sp,
                         color: AppColors.softSlate,
@@ -84,7 +86,7 @@ class TripsView extends GetView<TripsController> {
                         Icon(Iconsax.car, size: 36.sp, color: AppColors.textMuted),
                         SizedBox(height: 8.h),
                         Text(
-                          'No trips found for this filter.',
+                          'No trips found for this filter.'.tr,
                           style: TextStyle(color: AppColors.softSlate, fontSize: 13.sp),
                         ),
                       ],
@@ -119,11 +121,11 @@ class TripsView extends GetView<TripsController> {
       final current = controller.selectedFilter.value;
       return Row(
         children: [
-          _buildChip('All Rides', TripsFilter.all, current == TripsFilter.all),
+          _buildChip('All Rides'.tr, TripsFilter.all, current == TripsFilter.all),
           SizedBox(width: 8.w),
-          _buildChip('Completed', TripsFilter.completed, current == TripsFilter.completed),
+          _buildChip('Completed'.tr, TripsFilter.completed, current == TripsFilter.completed),
           SizedBox(width: 8.w),
-          _buildChip('Cancelled', TripsFilter.cancelled, current == TripsFilter.cancelled),
+          _buildChip('Cancelled'.tr, TripsFilter.cancelled, current == TripsFilter.cancelled),
         ],
       );
     });

@@ -70,7 +70,7 @@ class TripCardItemWidget extends GetView<TripsController> {
                   ],
                 ),
                 Text(
-                  isCancelled ? 'Cancelled' : '₹${trip.captainPayout.toStringAsFixed(2)}',
+                  isCancelled ? 'Cancelled'.tr : '₹${trip.captainPayout.toStringAsFixed(2)}',
                   style: TextStyle(
                     fontSize: 15.sp,
                     fontWeight: FontWeight.w800,

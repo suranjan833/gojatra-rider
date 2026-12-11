@@ -34,7 +34,7 @@ class CaptainQualityHeaderWidget extends GetView<TripsController> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'CAPTAIN PERFORMANCE SCORE',
+                'CAPTAIN PERFORMANCE SCORE'.tr,
                 style: AppTypography.welcomeLabel.copyWith(
                   fontSize: 10.5.sp,
                   color: AppColors.softSlate,
@@ -72,7 +72,7 @@ class CaptainQualityHeaderWidget extends GetView<TripsController> {
             children: [
               Expanded(
                 child: _buildMetricTile(
-                  title: 'Acceptance',
+                  title: 'Acceptance'.tr,
                   value: '${controller.acceptanceRate.value}%',
                   icon: Iconsax.tick_circle,
                   color: AppColors.deepForestGreen,
@@ -81,7 +81,7 @@ class CaptainQualityHeaderWidget extends GetView<TripsController> {
               Container(width: 1.w, height: 36.h, color: AppColors.warmBeige),
               Expanded(
                 child: _buildMetricTile(
-                  title: 'Cancellation',
+                  title: 'Cancellation'.tr,
                   value: '${controller.cancellationRate.value}%',
                   icon: Iconsax.close_circle,
                   color: AppColors.error,
@@ -90,7 +90,7 @@ class CaptainQualityHeaderWidget extends GetView<TripsController> {
               Container(width: 1.w, height: 36.h, color: AppColors.warmBeige),
               Expanded(
                 child: _buildMetricTile(
-                  title: 'On-Time',
+                  title: 'On-Time'.tr,
                   value: '${controller.onTimePickupRate.value}%',
                   icon: Iconsax.timer_1,
                   color: AppColors.freshGreen,
@@ -112,7 +112,7 @@ class CaptainQualityHeaderWidget extends GetView<TripsController> {
                 SizedBox(width: 8.w),
                 Expanded(
                   child: Text(
-                    'Great job! Your acceptance rate is top 5% in Kolkata Salt Lake.',
+                    'Great job! Your acceptance rate is top 5% in Kolkata Salt Lake.'.tr,
                     style: TextStyle(
                       fontSize: 11.sp,
                       fontWeight: FontWeight.w600,

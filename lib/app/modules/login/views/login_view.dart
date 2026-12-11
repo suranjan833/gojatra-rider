@@ -21,9 +21,9 @@ class LoginView extends GetView<LoginController> {
         elevation: 0,
         title: Obx(() {
           final step = controller.currentStep.value;
-          String title = 'Captain Login / Sign Up';
-          if (step == AuthStep.otpVerify) title = 'Verify OTP';
-          if (step == AuthStep.signUpForm) title = 'Captain Sign Up';
+          String title = 'Captain Login / Sign Up'.tr;
+          if (step == AuthStep.otpVerify) title = 'Verify OTP'.tr;
+          if (step == AuthStep.signUpForm) title = 'Captain Sign Up'.tr;
           return Text(
             title,
             style: AppTypography.headingLarge.copyWith(
@@ -66,14 +66,14 @@ class LoginView extends GetView<LoginController> {
       children: [
         SizedBox(height: 12.h),
         Text(
-          'Enter your\nmobile number',
+          'Enter your\nmobile number'.tr,
           style: AppTypography.destinationQuestion.copyWith(
             color: AppColors.nearBlack,
           ),
         ),
         SizedBox(height: 8.h),
         Text(
-          'Registered Captains will receive a login OTP. New numbers will open Captain Sign Up.',
+          'Registered Captains will receive a login OTP. New numbers will open Captain Sign Up.'.tr,
           style: AppTypography.supportingCopy.copyWith(
             fontSize: 14.sp,
             color: AppColors.softSlate,
@@ -146,7 +146,7 @@ class LoginView extends GetView<LoginController> {
               SizedBox(width: 8.w),
               Expanded(
                 child: Text(
-                  'Enter your 10-digit mobile number to receive an OTP. New Captains will be guided through Sign Up & KYC.',
+                  'Enter your 10-digit mobile number to receive an OTP. New Captains will be guided through Sign Up & KYC.'.tr,
                   style: TextStyle(
                     fontSize: 11.5.sp,
                     fontWeight: FontWeight.w600,
@@ -182,7 +182,7 @@ class LoginView extends GetView<LoginController> {
                 child: controller.isLoading.value
                     ? const CircularProgressIndicator(color: Colors.white)
                     : Text(
-                        'Continue',
+                        'Continue'.tr,
                         style: AppTypography.primaryButton.copyWith(fontSize: 16.sp),
                       ),
               ),
@@ -199,7 +199,7 @@ class LoginView extends GetView<LoginController> {
       children: [
         SizedBox(height: 12.h),
         Text(
-          'Enter 4-digit OTP',
+          'Enter 4-digit OTP'.tr,
           style: AppTypography.destinationQuestion.copyWith(
             color: AppColors.nearBlack,
           ),
@@ -207,7 +207,9 @@ class LoginView extends GetView<LoginController> {
         SizedBox(height: 8.h),
         Obx(
           () => Text(
-            'Sent to +91 ${controller.phoneNumber.value}',
+            'Sent to +91 @phone'.trParams({
+              'phone': controller.phoneNumber.value,
+            }),
             style: AppTypography.supportingCopy.copyWith(
               fontSize: 14.5.sp,
               color: AppColors.softSlate,
@@ -272,7 +274,7 @@ class LoginView extends GetView<LoginController> {
                   ),
                 ] else ...[
                   Text(
-                    'Didn\'t receive OTP? ',
+                    'Didn\'t receive OTP? '.tr,
                     style: TextStyle(
                       fontSize: 13.sp,
                       color: AppColors.softSlate,
@@ -287,7 +289,7 @@ class LoginView extends GetView<LoginController> {
                       padding:
                           EdgeInsets.symmetric(horizontal: 6.w, vertical: 4.h),
                       child: Text(
-                        'Resend OTP',
+                        'Resend OTP'.tr,
                         style: TextStyle(
                           fontSize: 13.5.sp,
                           fontWeight: FontWeight.w800,
@@ -322,7 +324,7 @@ class LoginView extends GetView<LoginController> {
                 () => controller.isLoading.value
                     ? const CircularProgressIndicator(color: Colors.white)
                     : Text(
-                        'Verify & Go Online',
+                        'Verify & Go Online'.tr,
                         style: AppTypography.primaryButton.copyWith(fontSize: 16.sp),
                       ),
               ),

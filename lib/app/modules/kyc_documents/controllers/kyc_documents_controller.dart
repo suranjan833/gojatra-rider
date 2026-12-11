@@ -40,14 +40,14 @@ class KycDocumentsController extends GetxController {
     isUploading.value = false;
 
     if (!res.success) {
-      AppConfig.showError(title: 'Upload Failed', message: res.message);
+      AppConfig.showError(title: 'Upload Failed'.tr, message: res.message);
       return;
     }
 
     await loadComplianceData();
     AppConfig.showSuccess(
-      title: 'Document Submitted',
-      message: 'Document uploaded for verification.',
+      title: 'Document Submitted'.tr,
+      message: 'Document uploaded for verification.'.tr,
     );
   }
 
@@ -64,8 +64,9 @@ class KycDocumentsController extends GetxController {
         quizScorePercent: 100,
       );
       AppConfig.showSuccess(
-        title: 'Quiz Passed 100%',
-        message: 'Module "${module.title}" certified.',
+        title: 'Quiz Passed 100%'.tr,
+        message:
+            'Module "@title" certified.'.trParams({'title': module.title}),
       );
     }
   }

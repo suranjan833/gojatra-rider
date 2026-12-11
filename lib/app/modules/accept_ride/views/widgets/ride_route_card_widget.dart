@@ -75,7 +75,7 @@ class RideRouteCardWidget extends GetView<AcceptRideController> {
                         children: [
                           Flexible(
                             child: Text(
-                              'PICKUP LOCATION',
+                              'PICKUP LOCATION'.tr,
                               overflow: TextOverflow.ellipsis,
                               style: AppTypography.welcomeLabel.copyWith(
                                 color: AppColors.freshGreen,
@@ -91,7 +91,9 @@ class RideRouteCardWidget extends GetView<AcceptRideController> {
                               borderRadius: BorderRadius.circular(6.r),
                             ),
                             child: Text(
-                              '${ride.pickupDistanceKm} km away',
+                              '@km km away'.trParams({
+                                'km': '${ride.pickupDistanceKm}',
+                              }),
                               style: AppTypography.recommendedBadge.copyWith(
                                 color: AppColors.deepForestGreen,
                                 fontSize: 10.sp,
@@ -160,7 +162,7 @@ class RideRouteCardWidget extends GetView<AcceptRideController> {
                         children: [
                           Flexible(
                             child: Text(
-                              'DROPOFF DESTINATION',
+                              'DROPOFF DESTINATION'.tr,
                               overflow: TextOverflow.ellipsis,
                               style: AppTypography.welcomeLabel.copyWith(
                                 color: AppColors.softSlate,
@@ -170,7 +172,10 @@ class RideRouteCardWidget extends GetView<AcceptRideController> {
                             ),
                           ),
                           Text(
-                            '${ride.tripDistanceKm} km • ~${ride.tripDurationMinutes}m',
+                            '@km km • ~@min m'.trParams({
+                              'km': '${ride.tripDistanceKm}',
+                              'min': '${ride.tripDurationMinutes}',
+                            }),
                             style: AppTypography.cardDetails.copyWith(
                               color: AppColors.softSlate,
                               fontWeight: FontWeight.w600,

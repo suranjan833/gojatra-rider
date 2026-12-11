@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/config/app_config.dart';
 import '../../../data/models/captain_profile_model.dart';
 import '../../../data/services/rider_api_service.dart';
+import '../../../data/services/session_store.dart';
 import '../../../routes/app_pages.dart';
 
 enum AuthStep {
@@ -111,6 +112,11 @@ class LoginController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    // Prefill the last used number so a logged-out Captain can continue quickly.
+    final savedPhone = SessionStore.phone ?? '';
+    if (savedPhone.isNotEmpty && phoneTextController.text.isEmpty) {
+      phoneTextController.text = savedPhone;
+    }
     loadVehicleCategories();
   }
 
@@ -159,17 +165,18 @@ class LoginController extends GetxController {
     isLoading.value = false;
 
     if (!res.success) {
-      AppConfig.showError(title: 'Resend Failed', message: res.message);
+      AppConfig.showError(title: 'Resend Failed'.tr, message: res.message);
       return;
     }
 
     final devOtp = res.data?['otp']?.toString() ?? '';
     startResendTimer();
     AppConfig.showSuccess(
-      title: 'OTP Resent',
+      title: 'OTP Resent'.tr,
       message: devOtp.isNotEmpty
           ? 'New 4-digit Dev OTP: $devOtp'
-          : 'A new 4-digit OTP has been sent to +91 ${phoneNumber.value}.',
+          : 'A new 4-digit OTP has been sent to +91 @phone.'
+              .trParams({'phone': phoneNumber.value}),
     );
   }
 
@@ -178,8 +185,8 @@ class LoginController extends GetxController {
     final cleaned = phoneTextController.text.replaceAll(RegExp(r'\D'), '');
     if (cleaned.length != 10) {
       AppConfig.showError(
-        title: 'Invalid Number',
-        message: 'Please enter a valid 10-digit mobile number.',
+        title: 'Invalid Number'.tr,
+        message: 'Please enter a valid 10-digit mobile number.'.tr,
       );
       return;
     }
@@ -190,7 +197,7 @@ class LoginController extends GetxController {
     isLoading.value = false;
 
     if (!res.success) {
-      AppConfig.showError(title: 'Error', message: res.message);
+      AppConfig.showError(title: 'Error'.tr, message: res.message);
       return;
     }
 
@@ -198,10 +205,11 @@ class LoginController extends GetxController {
     currentStep.value = AuthStep.otpVerify;
     startResendTimer();
     AppConfig.showSuccess(
-      title: 'OTP Sent',
+      title: 'OTP Sent'.tr,
       message: devOtp.isNotEmpty
           ? 'Enter 4-digit Dev OTP: $devOtp'
-          : 'Enter the 4-digit OTP sent to +91 $cleaned.',
+          : 'Enter the 4-digit OTP sent to +91 @phone.'
+              .trParams({'phone': cleaned}),
     );
   }
 
@@ -210,8 +218,8 @@ class LoginController extends GetxController {
     final otp = otpTextController.text.trim();
     if (otp.length != 4) {
       AppConfig.showError(
-        title: 'Invalid OTP',
-        message: 'Please enter the 4-digit verification code.',
+        title: 'Invalid OTP'.tr,
+        message: 'Please enter the 4-digit verification code.'.tr,
       );
       return;
     }
@@ -221,7 +229,7 @@ class LoginController extends GetxController {
     isLoading.value = false;
 
     if (!res.success) {
-      AppConfig.showError(title: 'Verification Failed', message: res.message);
+      AppConfig.showError(title: 'Verification Failed'.tr, message: res.message);
       return;
     }
 
@@ -232,16 +240,16 @@ class LoginController extends GetxController {
 
     if (nextStep == 'blocked') {
       final reason = progress['block_reason']?.toString() ??
-          'Your account has been blocked by admin.';
-      AppConfig.showError(title: 'Account Blocked', message: reason);
+          'Your account has been blocked by admin.'.tr;
+      AppConfig.showError(title: 'Account Blocked'.tr, message: reason);
       return;
     }
 
     if (nextStep == 'signup') {
       currentStep.value = AuthStep.signUpForm;
       AppConfig.showInfo(
-        title: 'Complete Profile',
-        message: 'Please fill all mandatory Captain & Vehicle details.',
+        title: 'Complete Profile'.tr,
+        message: 'Please fill all mandatory Captain & Vehicle details.'.tr,
       );
       return;
     }
@@ -250,12 +258,12 @@ class LoginController extends GetxController {
       final percent = progress['completion_percent'] ?? 0;
       if (nextStep == 'rejected') {
         final reason = progress['rejection_reason']?.toString() ??
-            'Please re-upload rejected documents.';
-        AppConfig.showWarning(title: 'KYC Rejected', message: reason);
+            'Please re-upload rejected documents.'.tr;
+        AppConfig.showWarning(title: 'KYC Rejected'.tr, message: reason);
       } else {
         AppConfig.showInfo(
           title: 'Resume KYC ($percent%)',
-          message: 'Continue uploading your remaining KYC documents.',
+          message: 'Continue uploading your remaining KYC documents.'.tr,
         );
       }
       Get.offAllNamed(Routes.KYC_SUBMISSION);
@@ -264,16 +272,16 @@ class LoginController extends GetxController {
 
     if (nextStep == 'pending_approval') {
       AppConfig.showInfo(
-        title: 'Onboarding in Progress',
-        message: 'Your KYC is submitted and waiting for admin approval.',
+        title: 'Onboarding in Progress'.tr,
+        message: 'Your KYC is submitted and waiting for admin approval.'.tr,
       );
       Get.offAllNamed(Routes.ONBOARDING);
       return;
     }
 
     AppConfig.showSuccess(
-      title: 'Login Successful',
-      message: 'Welcome back to GO JATRA Captain!',
+      title: 'Login Successful'.tr,
+      message: 'Welcome back to GO JATRA Captain!'.tr,
     );
     Get.offAllNamed(Routes.BOTTOM_NAV);
   }
@@ -288,8 +296,9 @@ class LoginController extends GetxController {
     HapticFeedback.selectionClick();
     if (item.isComingSoon) {
       AppConfig.showInfo(
-        title: 'Coming Soon',
-        message: '${item.name} is coming soon and cannot be selected yet.',
+        title: 'Coming Soon'.tr,
+        message: '@name is coming soon and cannot be selected yet.'
+            .trParams({'name': item.name}),
       );
       return;
     }
@@ -310,36 +319,36 @@ class LoginController extends GetxController {
 
     if (fullName.length < 2) {
       AppConfig.showError(
-        title: 'Name Required',
-        message: 'Please enter your full name as on your Driving Licence.',
+        title: 'Name Required'.tr,
+        message: 'Please enter your full name as on your Driving Licence.'.tr,
       );
       return;
     }
     if (dob.isEmpty) {
       AppConfig.showError(
-        title: 'Date of Birth Required',
-        message: 'Please enter your Date of Birth (DD/MM/YYYY).',
+        title: 'Date of Birth Required'.tr,
+        message: 'Please enter your Date of Birth (DD/MM/YYYY).'.tr,
       );
       return;
     }
     if (emergency.length != 10) {
       AppConfig.showError(
-        title: 'Emergency Contact Required',
-        message: 'Please enter a valid 10-digit emergency contact number.',
+        title: 'Emergency Contact Required'.tr,
+        message: 'Please enter a valid 10-digit emergency contact number.'.tr,
       );
       return;
     }
     if (selectedVehicleSlug.value.isEmpty) {
       AppConfig.showError(
-        title: 'Vehicle Category Required',
-        message: 'Please select an available vehicle category.',
+        title: 'Vehicle Category Required'.tr,
+        message: 'Please select an available vehicle category.'.tr,
       );
       return;
     }
     if (vehicleReg.length < 4) {
       AppConfig.showError(
-        title: 'Vehicle Number Required',
-        message: 'Please enter your valid vehicle registration number.',
+        title: 'Vehicle Number Required'.tr,
+        message: 'Please enter your valid vehicle registration number.'.tr,
       );
       return;
     }
@@ -355,13 +364,13 @@ class LoginController extends GetxController {
     isLoading.value = false;
 
     if (!res.success) {
-      AppConfig.showError(title: 'Profile Error', message: res.message);
+      AppConfig.showError(title: 'Profile Error'.tr, message: res.message);
       return;
     }
 
     AppConfig.showSuccess(
-      title: 'Profile Saved',
-      message: 'Now submit your mandatory selfie & KYC documents.',
+      title: 'Profile Saved'.tr,
+      message: 'Now submit your mandatory selfie & KYC documents.'.tr,
     );
     Get.toNamed(Routes.KYC_SUBMISSION);
   }

@@ -35,7 +35,7 @@ class OtherKycImagesWidget extends GetView<KycSubmissionController> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Others',
+                      'Others'.tr,
                       style: AppTypography.headingLarge.copyWith(
                         fontSize: 14.5.sp,
                         color: AppColors.nearBlack,
@@ -43,7 +43,7 @@ class OtherKycImagesWidget extends GetView<KycSubmissionController> {
                     ),
                     SizedBox(height: 2.h),
                     Text(
-                      'Add supporting images (Permit, Police Verification, etc.)',
+                      'Add supporting images (Permit, Police Verification, etc.)'.tr,
                       style: TextStyle(
                         fontSize: 11.sp,
                         color: AppColors.softSlate,
@@ -62,7 +62,7 @@ class OtherKycImagesWidget extends GetView<KycSubmissionController> {
                     borderRadius: BorderRadius.circular(8.r),
                   ),
                   child: Text(
-                    count > 0 ? '$count added' : 'Optional',
+                    count > 0 ? '$count added' : 'Optional'.tr,
                     style: TextStyle(
                       fontSize: 10.5.sp,
                       fontWeight: FontWeight.w700,
@@ -204,7 +204,7 @@ class OtherKycImagesWidget extends GetView<KycSubmissionController> {
             ),
             SizedBox(height: 6.h),
             Text(
-              'Add Image',
+              'Add Image'.tr,
               style: TextStyle(
                 fontSize: 11.sp,
                 fontWeight: FontWeight.w700,
@@ -234,7 +234,7 @@ class OtherKycImagesWidget extends GetView<KycSubmissionController> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Add Other Document Image',
+                  'Add Other Document Image'.tr,
                   style: AppTypography.headingLarge.copyWith(
                     fontSize: 16.sp,
                     color: AppColors.nearBlack,
@@ -250,7 +250,7 @@ class OtherKycImagesWidget extends GetView<KycSubmissionController> {
             TextField(
               controller: labelController,
               decoration: InputDecoration(
-                hintText: 'Document label (e.g. Commercial Permit)',
+                hintText: 'Document label (e.g. Commercial Permit)'.tr,
                 hintStyle: TextStyle(fontSize: 12.5.sp, color: AppColors.textMuted),
                 filled: true,
                 fillColor: AppColors.stone,
@@ -283,7 +283,7 @@ class OtherKycImagesWidget extends GetView<KycSubmissionController> {
                     icon: Icon(Iconsax.camera,
                         size: 18.sp, color: AppColors.deepForestGreen),
                     label: Text(
-                      'Camera',
+                      'Camera'.tr,
                       style: TextStyle(
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w700,
@@ -312,7 +312,7 @@ class OtherKycImagesWidget extends GetView<KycSubmissionController> {
                     },
                     icon: Icon(Iconsax.gallery, size: 18.sp, color: Colors.white),
                     label: Text(
-                      'Gallery',
+                      'Gallery'.tr,
                       style: TextStyle(
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w700,

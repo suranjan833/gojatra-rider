@@ -21,7 +21,7 @@ class HomeController extends GetxController {
   final isVehicleSelected = true.obs;
 
   final selectedOfflineReason = RxnString();
-  final demandLevel = 'High Demand'.obs;
+  final demandLevel = 'High Demand'.tr.obs;
   final batteryOptimizedLocation = true.obs;
 
   bool get allPreflightsPassed =>
@@ -68,8 +68,8 @@ class HomeController extends GetxController {
 
     if (wantOnline && !allPreflightsPassed) {
       AppConfig.showError(
-        title: 'Pre-flight Check Incomplete',
-        message: 'Ensure GPS, connection, and approved KYC documents before going online.',
+        title: 'Pre-flight Check Incomplete'.tr,
+        message: 'Ensure GPS, connection, and approved KYC documents before going online.'.tr,
       );
       return;
     }
@@ -77,7 +77,7 @@ class HomeController extends GetxController {
     if (_api.authToken != null && _api.authToken!.isNotEmpty) {
       final res = await _api.toggleDuty(wantOnline);
       if (!res.success) {
-        AppConfig.showError(title: 'Duty Update Failed', message: res.message);
+        AppConfig.showError(title: 'Duty Update Failed'.tr, message: res.message);
         return;
       }
     }
@@ -85,13 +85,13 @@ class HomeController extends GetxController {
     isOnline.value = wantOnline;
     if (wantOnline) {
       AppConfig.showSuccess(
-        title: 'Ready for Duty',
-        message: 'You are now ONLINE and visible to riders.',
+        title: 'Ready for Duty'.tr,
+        message: 'You are now ONLINE and visible to riders.'.tr,
       );
     } else {
       AppConfig.showInfo(
-        title: 'Duty Status',
-        message: 'You are now OFFLINE. Turn online anytime.',
+        title: 'Duty Status'.tr,
+        message: 'You are now OFFLINE. Turn online anytime.'.tr,
       );
     }
   }
@@ -99,6 +99,9 @@ class HomeController extends GetxController {
   void goOfflineWithReason(String reason) {
     selectedOfflineReason.value = reason;
     isOnline.value = false;
-    AppConfig.showInfo(title: 'Duty Offline', message: 'Shift paused: $reason');
+    AppConfig.showInfo(
+      title: 'Duty Offline'.tr,
+      message: 'Shift paused: @reason'.trParams({'reason': reason}),
+    );
   }
 }

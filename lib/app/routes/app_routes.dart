@@ -3,9 +3,11 @@ part of 'app_pages.dart';
 
 abstract class Routes {
   Routes._();
+  static const SPLASH = _Paths.SPLASH;
   static const LANGUAGE_SELECTION = _Paths.LANGUAGE_SELECTION;
   static const LOGIN = _Paths.LOGIN;
   static const KYC_SUBMISSION = _Paths.KYC_SUBMISSION;
+  static const KYC_DOCUMENT_UPLOAD = _Paths.KYC_DOCUMENT_UPLOAD;
   static const ONBOARDING = _Paths.ONBOARDING;
   static const BOTTOM_NAV = _Paths.BOTTOM_NAV;
   static const HOME = _Paths.HOME;
@@ -19,9 +21,11 @@ abstract class Routes {
 
 abstract class _Paths {
   _Paths._();
+  static const SPLASH = '/splash';
   static const LANGUAGE_SELECTION = '/language-selection';
   static const LOGIN = '/login';
   static const KYC_SUBMISSION = '/kyc-submission';
+  static const KYC_DOCUMENT_UPLOAD = '/kyc-document-upload';
   static const ONBOARDING = '/onboarding';
   static const BOTTOM_NAV = '/bottom-nav';
   static const HOME = '/home';

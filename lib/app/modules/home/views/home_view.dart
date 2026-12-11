@@ -58,7 +58,7 @@ class HomeView extends GetView<HomeController> {
                         SizedBox(width: 6.w),
                         Expanded(
                           child: Text(
-                            'GPS Heartbeat Active • Battery-friendly tracking',
+                            'GPS Heartbeat Active • Battery-friendly tracking'.tr,
                             style: TextStyle(
                               fontSize: 10.5.sp,
                               fontWeight: FontWeight.w600,
@@ -80,10 +80,10 @@ class HomeView extends GetView<HomeController> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
-                        _buildPreflightItem('GPS', controller.isGpsEnabled.value),
-                        _buildPreflightItem('Network', controller.isNetworkConnected.value),
-                        _buildPreflightItem('Docs', controller.isDocumentsValid.value),
-                        _buildPreflightItem('Vehicle', controller.isVehicleSelected.value),
+                        _buildPreflightItem('GPS'.tr, controller.isGpsEnabled.value),
+                        _buildPreflightItem('Network'.tr, controller.isNetworkConnected.value),
+                        _buildPreflightItem('Docs'.tr, controller.isDocumentsValid.value),
+                        _buildPreflightItem('Vehicle'.tr, controller.isVehicleSelected.value),
                       ],
                     ),
                   );
@@ -128,7 +128,7 @@ class HomeView extends GetView<HomeController> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              isOnline ? 'YOU ARE ONLINE' : 'YOU ARE OFFLINE',
+                              isOnline ? 'YOU ARE ONLINE'.tr : 'YOU ARE OFFLINE'.tr,
                               style: AppTypography.welcomeLabel.copyWith(
                                 color: isOnline ? AppColors.champagneGold : AppColors.textMuted,
                                 fontSize: 10.5.sp,
@@ -137,7 +137,7 @@ class HomeView extends GetView<HomeController> {
                             ),
                             SizedBox(height: 2.h),
                             Text(
-                              isOnline ? 'Ready for Incoming Rides' : 'Turn Online to Receive Rides',
+                              isOnline ? 'Ready for Incoming Rides'.tr : 'Turn Online to Receive Rides'.tr,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppTypography.headingLarge.copyWith(
@@ -187,7 +187,7 @@ class HomeView extends GetView<HomeController> {
                       children: [
                         Expanded(
                           child: Text(
-                            'TODAY\'S EARNINGS',
+                            'TODAY\'S EARNINGS'.tr,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTypography.welcomeLabel.copyWith(
@@ -205,7 +205,7 @@ class HomeView extends GetView<HomeController> {
                             borderRadius: BorderRadius.circular(6.r),
                           ),
                           child: Text(
-                            'Captain Tier 1',
+                            'Captain Tier 1'.tr,
                             style: AppTypography.recommendedBadge.copyWith(
                               fontSize: 10.sp,
                               color: AppColors.deepForestGreen,
@@ -233,15 +233,17 @@ class HomeView extends GetView<HomeController> {
                       children: [
                         Expanded(
                           child: CaptainStatItemWidget(
-                            label: 'Completed',
-                            value: '${controller.completedTrips.value} trips',
+                            label: 'Completed'.tr,
+                            value: '@count trips'.trParams({
+                              'count': '${controller.completedTrips.value}',
+                            }),
                             icon: Iconsax.car,
                           ),
                         ),
                         Container(width: 1.w, height: 32.h, color: AppColors.warmBeige),
                         Expanded(
                           child: CaptainStatItemWidget(
-                            label: 'Rating',
+                            label: 'Rating'.tr,
                             value: '${controller.captainRating.value} ★',
                             icon: Icons.star_rounded,
                             iconColor: const Color(0xFFD97706),
@@ -250,7 +252,7 @@ class HomeView extends GetView<HomeController> {
                         Container(width: 1.w, height: 32.h, color: AppColors.warmBeige),
                         Expanded(
                           child: CaptainStatItemWidget(
-                            label: 'Acceptance',
+                            label: 'Acceptance'.tr,
                             value: controller.acceptanceRate.value,
                             icon: Iconsax.tick_circle,
                           ),
@@ -314,7 +316,7 @@ class HomeView extends GetView<HomeController> {
                                   borderRadius: BorderRadius.circular(4.r),
                                 ),
                                 child: Text(
-                                  '1.3x Surge',
+                                  '1.3x Surge'.tr,
                                   style: TextStyle(
                                     fontSize: 9.5.sp,
                                     fontWeight: FontWeight.w800,
@@ -326,7 +328,7 @@ class HomeView extends GetView<HomeController> {
                           ),
                           SizedBox(height: 2.h),
                           Text(
-                            'High ride demand • 1.2 km away from your location',
+                            'High ride demand • 1.2 km away from your location'.tr,
                             style: AppTypography.cardDetails.copyWith(
                               fontSize: 11.sp,
                               color: AppColors.softSlate,
@@ -376,7 +378,7 @@ class HomeView extends GetView<HomeController> {
                           SizedBox(width: 8.w),
                           Flexible(
                             child: Text(
-                              'Open Accept Ride View',
+                              'Open Accept Ride View'.tr,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppTypography.primaryButton.copyWith(

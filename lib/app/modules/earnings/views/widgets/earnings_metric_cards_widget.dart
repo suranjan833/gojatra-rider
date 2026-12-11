@@ -37,7 +37,7 @@ class EarningsMetricCardsWidget extends GetView<EarningsController> {
                 children: [
                   Flexible(
                     child: Text(
-                      'GROSS EARNINGS',
+                      'GROSS EARNINGS'.tr,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.welcomeLabel.copyWith(
@@ -55,7 +55,7 @@ class EarningsMetricCardsWidget extends GetView<EarningsController> {
                       borderRadius: BorderRadius.circular(6.r),
                     ),
                     child: Text(
-                      'Live Settlement',
+                      'Live Settlement'.tr,
                       style: TextStyle(
                         fontSize: 10.sp,
                         color: AppColors.champagneGold,
@@ -83,21 +83,21 @@ class EarningsMetricCardsWidget extends GetView<EarningsController> {
                 children: [
                   Expanded(
                     child: _buildSubStat(
-                      label: 'Trips',
+                      label: 'Trips'.tr,
                       value: '${controller.completedTrips.value}',
                       icon: Iconsax.car,
                     ),
                   ),
                   Expanded(
                     child: _buildSubStat(
-                      label: 'Online Hrs',
+                      label: 'Online Hrs'.tr,
                       value: '${controller.onlineHours.value}h',
                       icon: Iconsax.clock,
                     ),
                   ),
                   Expanded(
                     child: _buildSubStat(
-                      label: 'Cash In Hand',
+                      label: 'Cash In Hand'.tr,
                       value: '₹${controller.cashCollected.value.toInt()}',
                       icon: Iconsax.money_tick,
                     ),
@@ -122,20 +122,20 @@ class EarningsMetricCardsWidget extends GetView<EarningsController> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Earnings Breakdown',
+                'Earnings Breakdown'.tr,
                 style: AppTypography.headingLarge.copyWith(
                   fontSize: 15.sp,
                   color: AppColors.nearBlack,
                 ),
               ),
               SizedBox(height: 12.h),
-              _buildBreakdownRow('Digital Payments & UPI', controller.digitalEarnings.value, AppColors.deepForestGreen),
+              _buildBreakdownRow('Digital Payments & UPI'.tr, controller.digitalEarnings.value, AppColors.deepForestGreen),
               SizedBox(height: 8.h),
-              _buildBreakdownRow('Cash Collected by You', controller.cashCollected.value, const Color(0xFFD97706)),
+              _buildBreakdownRow('Cash Collected by You'.tr, controller.cashCollected.value, const Color(0xFFD97706)),
               SizedBox(height: 8.h),
-              _buildBreakdownRow('Incentive & Quests Bonus', controller.incentiveEarned.value, AppColors.champagneGold),
+              _buildBreakdownRow('Incentive & Quests Bonus'.tr, controller.incentiveEarned.value, AppColors.champagneGold),
               SizedBox(height: 8.h),
-              _buildBreakdownRow('Platform Service Fee', -controller.platformFeeTotal.value, AppColors.error),
+              _buildBreakdownRow('Platform Service Fee'.tr, -controller.platformFeeTotal.value, AppColors.error),
             ],
           ),
         ),

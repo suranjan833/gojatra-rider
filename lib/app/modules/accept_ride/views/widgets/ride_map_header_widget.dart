@@ -98,7 +98,7 @@ class RideMapHeaderWidget extends GetView<AcceptRideController> {
                       ),
                       SizedBox(width: 8.w),
                       Text(
-                        'CAPTAIN ON DUTY',
+                        'CAPTAIN ON DUTY'.tr,
                         style: AppTypography.recommendedBadge.copyWith(
                           color: AppColors.deepForestGreen,
                           fontWeight: FontWeight.w800,
@@ -167,7 +167,10 @@ class RideMapHeaderWidget extends GetView<AcceptRideController> {
                     ),
                     SizedBox(width: 6.w),
                     Text(
-                      'Pickup ${ride.pickupEtaMinutes} min (${ride.pickupDistanceKm} km)',
+                      'Pickup @min min (@km km)'.trParams({
+                        'min': '${ride.pickupEtaMinutes}',
+                        'km': '${ride.pickupDistanceKm}',
+                      }),
                       style: AppTypography.legalCopy.copyWith(
                         color: Colors.white,
                         fontWeight: FontWeight.w700,

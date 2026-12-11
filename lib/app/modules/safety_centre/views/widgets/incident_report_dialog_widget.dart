@@ -29,7 +29,7 @@ class IncidentReportDialogWidget extends GetView<SafetyCentreController> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Report Safety Incident',
+                'Report Safety Incident'.tr,
                 style: AppTypography.headingLarge.copyWith(
                   fontSize: 16.sp,
                   color: AppColors.nearBlack,
@@ -43,7 +43,7 @@ class IncidentReportDialogWidget extends GetView<SafetyCentreController> {
           ),
           SizedBox(height: 12.h),
           Text(
-            'Select Incident Category:',
+            'Select Incident Category:'.tr,
             style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600),
           ),
           SizedBox(height: 8.h),
@@ -73,7 +73,7 @@ class IncidentReportDialogWidget extends GetView<SafetyCentreController> {
             controller: textController,
             maxLines: 3,
             decoration: InputDecoration(
-              hintText: 'Briefly explain what occurred...',
+              hintText: 'Briefly explain what occurred...'.tr,
               hintStyle: TextStyle(fontSize: 12.sp, color: AppColors.textMuted),
               filled: true,
               fillColor: AppColors.stone,
@@ -92,7 +92,7 @@ class IncidentReportDialogWidget extends GetView<SafetyCentreController> {
             ),
             onPressed: () {
               if (textController.text.trim().isEmpty) {
-                Get.snackbar('Input Required', 'Please enter incident details.');
+                Get.snackbar('Input Required'.tr, 'Please enter incident details.'.tr);
                 return;
               }
               controller.submitIncidentReport(
@@ -102,7 +102,7 @@ class IncidentReportDialogWidget extends GetView<SafetyCentreController> {
               Get.back();
             },
             child: Text(
-              'Submit Report for Immediate Review',
+              'Submit Report for Immediate Review'.tr,
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 13.5.sp,

@@ -112,7 +112,9 @@ class IncentiveCardWidget extends GetView<EarningsController> {
               ),
               SizedBox(width: 6.w),
               Text(
-                target.isAchieved ? 'Achieved & Credited' : 'In Progress',
+                target.isAchieved
+                    ? 'Achieved & Credited'.tr
+                    : 'In Progress'.tr,
                 style: TextStyle(
                   fontSize: 10.5.sp,
                   fontWeight: FontWeight.w700,

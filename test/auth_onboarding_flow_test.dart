@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:gojatrarider/app/data/services/rider_api_service.dart';
+import 'package:gojatrarider/app/modules/kyc_document_upload/controllers/kyc_document_upload_controller.dart';
 import 'package:gojatrarider/app/modules/kyc_submission/bindings/kyc_submission_binding.dart';
 import 'package:gojatrarider/app/modules/kyc_submission/controllers/kyc_submission_controller.dart';
 import 'package:gojatrarider/app/modules/kyc_submission/views/kyc_submission_view.dart';
@@ -144,22 +145,19 @@ void main() {
       Get.reset();
     });
 
-    test('LanguageSelectionController shows primary language notice for Hindi/Bengali', () {
+    test('LanguageSelectionController applies the chosen language', () {
       final controller = LanguageSelectionController();
       expect(controller.selectedLanguageCode.value, 'en');
       expect(controller.statusBanner.value, '');
 
       controller.selectLanguage(controller.languages[1]);
       expect(controller.selectedLanguageCode.value, 'hi');
-      expect(controller.statusBanner.value, 'English is now primary language');
 
       controller.selectLanguage(controller.languages[2]);
       expect(controller.selectedLanguageCode.value, 'bn');
-      expect(controller.statusBanner.value, 'English is now primary language');
 
       controller.selectLanguage(controller.languages[0]);
       expect(controller.selectedLanguageCode.value, 'en');
-      expect(controller.statusBanner.value, '');
     });
 
     testWidgets('LoginView checks phone via API, verifies OTP, and enforces mandatory Sign Up fields', (tester) async {
@@ -287,7 +285,73 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
 
-    testWidgets('OnboardingView shows Onboarding in Progress slides and blocks dashboard until approved', (tester) async {
+    testWidgets('Driving Licence opens the two-sided upload page and requires front & back', (tester) async {
+      RiderApiService.instance.client = createMockApiClient();
+      RiderApiService.instance.authToken = 'test_jwt_token';
+
+      tester.view.physicalSize = const Size(720, 1600);
+      tester.view.devicePixelRatio = 2.0;
+
+      await tester.pumpWidget(
+        ScreenUtilInit(
+          designSize: const Size(360, 800),
+          minTextAdapt: true,
+          splitScreenMode: true,
+          builder: (context, child) {
+            return GetMaterialApp(
+              initialBinding: KycSubmissionBinding(),
+              getPages: AppPages.routes,
+              localizationsDelegates: const [
+                DefaultMaterialLocalizations.delegate,
+                DefaultWidgetsLocalizations.delegate,
+              ],
+              home: const KycSubmissionView(),
+            );
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final submission = Get.find<KycSubmissionController>();
+      final dl = submission.requiredDocs.firstWhere((d) => d.id == 'dl');
+      expect(dl.isUploaded.value, isFalse);
+
+      // Tapping the DL card opens a full page, not a dialog/bottom sheet.
+      await tester.tap(find.text('Driving Licence *'));
+      await tester.pumpAndSettle();
+      expect(find.text('Upload Driving Licence'), findsOneWidget);
+      expect(find.text('Front Side *'), findsOneWidget);
+      expect(find.text('Back Side *'), findsOneWidget);
+
+      final upload = Get.find<KycDocumentUploadController>();
+      upload.imagePickerOverride = (_) async => 'mock_dl_front.jpg';
+
+      // Front only is not submittable, and submit must not pop or upload.
+      upload.setSideImage('front', 'mock_dl_front.jpg');
+      await tester.pumpAndSettle();
+      expect(upload.canSubmit, isFalse);
+      await upload.submitBothSides();
+      await tester.pumpAndSettle();
+      expect(find.text('Upload Driving Licence'), findsOneWidget);
+
+      upload.setSideImage('back', 'mock_dl_back.jpg');
+      await tester.pumpAndSettle();
+      expect(upload.canSubmit, isTrue);
+      await upload.submitBothSides();
+      await tester.pumpAndSettle();
+
+      // Back on the KYC list, DL is marked uploaded with both previews kept.
+      expect(find.text('KYC & Selfie Verification'), findsOneWidget);
+      expect(dl.isUploaded.value, isTrue);
+      expect(dl.frontPath.value, 'mock_dl_front.jpg');
+      expect(dl.backPath.value, 'mock_dl_back.jpg');
+      expect(submission.canSubmitKyc, isFalse);
+
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    testWidgets('OnboardingView shows a single KYC status page and hides dashboard until approved', (tester) async {
       RiderApiService.instance.client = createMockApiClient(
         nextStep: 'pending_approval',
         kycStatus: 'pending_approval',
@@ -318,18 +382,53 @@ void main() {
       await tester.pumpAndSettle();
 
       final controller = Get.find<OnboardingController>();
-      expect(controller.slides.length, 3);
-      expect(find.text('ONBOARDING IN PROGRESS'), findsOneWidget);
-      expect(find.text('Check Status'), findsOneWidget);
-      expect(find.text('Welcome to\nGO JATRA Captain'), findsOneWidget);
+      expect(controller.kycStatus.value, 'pending_approval');
+      expect(controller.isApproved, isFalse);
+      expect(find.text('Verification pending'), findsOneWidget);
+      expect(find.text('PENDING APPROVAL'), findsOneWidget);
+      expect(find.text('Go to Captain Dashboard'), findsNothing);
+      expect(find.text('Check Status'), findsWidgets);
 
-      controller.nextOrFinish();
+      // Even calling the dashboard action directly must not navigate while pending.
+      controller.goToDashboard();
       await tester.pumpAndSettle();
-      expect(controller.currentPage.value, 1);
+      expect(find.text('Go to Captain Dashboard'), findsNothing);
 
-      controller.nextOrFinish();
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    testWidgets('OnboardingView shows dashboard action once admin approves', (tester) async {
+      RiderApiService.instance.client = createMockApiClient(
+        nextStep: 'dashboard',
+        kycStatus: 'approved',
+      );
+      RiderApiService.instance.authToken = 'test_jwt_token';
+
+      tester.view.physicalSize = const Size(720, 1600);
+      tester.view.devicePixelRatio = 2.0;
+
+      await tester.pumpWidget(
+        ScreenUtilInit(
+          designSize: const Size(360, 800),
+          minTextAdapt: true,
+          splitScreenMode: true,
+          builder: (context, child) {
+            return GetMaterialApp(
+              initialBinding: OnboardingBinding(),
+              getPages: AppPages.routes,
+              localizationsDelegates: const [
+                DefaultMaterialLocalizations.delegate,
+                DefaultWidgetsLocalizations.delegate,
+              ],
+              home: const OnboardingView(),
+            );
+          },
+        ),
+      );
       await tester.pumpAndSettle();
-      expect(controller.currentPage.value, 2);
+
+      expect(find.text('APPROVED'), findsOneWidget);
       expect(find.text('Go to Captain Dashboard'), findsOneWidget);
 
       tester.view.resetPhysicalSize();

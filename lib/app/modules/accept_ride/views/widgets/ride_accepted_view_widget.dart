@@ -82,7 +82,7 @@ class RideAcceptedViewWidget extends GetView<AcceptRideController> {
                     onPressed: () => controller.openEmergencySos(),
                     icon: Icon(Iconsax.shield_tick, size: 16.sp, color: AppColors.error),
                     label: Text(
-                      'Emergency SOS',
+                      'Emergency SOS'.tr,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -98,7 +98,7 @@ class RideAcceptedViewWidget extends GetView<AcceptRideController> {
                     child: TextButton(
                       onPressed: () => controller.cancelAcceptedRide(),
                       child: Text(
-                        'Cancel Ride',
+                        'Cancel Ride'.tr,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -118,35 +118,37 @@ class RideAcceptedViewWidget extends GetView<AcceptRideController> {
   }
 
   Widget _buildStatusHeader(RideRequestStatus currentStatus) {
-    String title = 'Ride Accepted!';
-    String subtitle = 'Head to customer pickup location';
+    String title = 'Ride Accepted!'.tr;
+    String subtitle = 'Head to customer pickup location'.tr;
     IconData icon = Iconsax.tick_circle;
     Color iconColor = AppColors.freshGreen;
 
     if (currentStatus == RideRequestStatus.navigating) {
-      title = 'Navigating to Pickup';
-      subtitle = 'Follow live GPS route';
+      title = 'Navigating to Pickup'.tr;
+      subtitle = 'Follow live GPS route'.tr;
       icon = Iconsax.routing;
       iconColor = AppColors.deepForestGreen;
     } else if (currentStatus == RideRequestStatus.arrived) {
       final waitSec = controller.waitSeconds.value;
-      title = 'Arrived at Pickup';
-      subtitle = 'Wait time: ${waitSec ~/ 60}:${(waitSec % 60).toString().padLeft(2, '0')}';
+      title = 'Arrived at Pickup'.tr;
+      subtitle = 'Wait time: @time'.trParams({
+        'time': '${waitSec ~/ 60}:${(waitSec % 60).toString().padLeft(2, '0')}',
+      });
       icon = Iconsax.timer_1;
       iconColor = const Color(0xFFD97706);
     } else if (currentStatus == RideRequestStatus.inTrip) {
-      title = 'Trip In Progress';
-      subtitle = 'Driving to destination';
+      title = 'Trip In Progress'.tr;
+      subtitle = 'Driving to destination'.tr;
       icon = Iconsax.car;
       iconColor = AppColors.deepForestGreen;
     } else if (currentStatus == RideRequestStatus.payment) {
-      title = 'Collect Payment';
-      subtitle = 'Confirm fare receipt from passenger';
+      title = 'Collect Payment'.tr;
+      subtitle = 'Confirm fare receipt from passenger'.tr;
       icon = Iconsax.wallet_money;
       iconColor = AppColors.champagneGold;
     } else if (currentStatus == RideRequestStatus.completed) {
-      title = 'Trip Completed!';
-      subtitle = 'Fare credited to your wallet';
+      title = 'Trip Completed!'.tr;
+      subtitle = 'Fare credited to your wallet'.tr;
       icon = Iconsax.award;
       iconColor = AppColors.freshGreen;
     }
@@ -213,7 +215,7 @@ class RideAcceptedViewWidget extends GetView<AcceptRideController> {
               Icon(Iconsax.key, size: 16.sp, color: AppColors.deepForestGreen),
               SizedBox(width: 8.w),
               Text(
-                'Pickup OTP Pin:',
+                'Pickup OTP Pin:'.tr,
                 style: TextStyle(
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w600,
@@ -271,7 +273,7 @@ class RideAcceptedViewWidget extends GetView<AcceptRideController> {
                   ),
                 ),
                 Text(
-                  '$rating ★ Passenger',
+                  '@rating ★ Passenger'.trParams({'rating': '$rating'}),
                   style: TextStyle(
                     fontSize: 11.sp,
                     color: AppColors.softSlate,
@@ -296,37 +298,39 @@ class RideAcceptedViewWidget extends GetView<AcceptRideController> {
   Widget _buildLifecycleAction(RideRequestStatus currentStatus, String expectedOtp, double fare) {
     if (currentStatus == RideRequestStatus.accepted) {
       return _buildPrimaryCta(
-        title: 'Start Navigation',
+        title: 'Start Navigation'.tr,
         icon: Iconsax.direct_up,
         onTap: () => controller.startNavigation(),
       );
     } else if (currentStatus == RideRequestStatus.navigating) {
       return _buildPrimaryCta(
-        title: 'I\'ve Arrived at Pickup',
+        title: 'I\'ve Arrived at Pickup'.tr,
         icon: Iconsax.location_tick,
         onTap: () => controller.markArrivedAtPickup(),
       );
     } else if (currentStatus == RideRequestStatus.arrived) {
       return _buildPrimaryCta(
-        title: 'Verify OTP & Start Trip',
+        title: 'Verify OTP & Start Trip'.tr,
         icon: Iconsax.play_circle,
         onTap: () => controller.verifyOtpAndStartTrip(expectedOtp),
       );
     } else if (currentStatus == RideRequestStatus.inTrip) {
       return _buildPrimaryCta(
-        title: 'Arrived at Dropoff & End Trip',
+        title: 'Arrived at Dropoff & End Trip'.tr,
         icon: Iconsax.flag,
         onTap: () => controller.endTripAndRequestPayment(),
       );
     } else if (currentStatus == RideRequestStatus.payment) {
       return _buildPrimaryCta(
-        title: 'Confirm Payment (₹${fare.toStringAsFixed(2)})',
+        title: 'Confirm Payment (₹@fare)'.trParams({
+          'fare': fare.toStringAsFixed(2),
+        }),
         icon: Iconsax.money_tick,
         onTap: () => controller.confirmPaymentAndFinish(true),
       );
     } else {
       return _buildPrimaryCta(
-        title: 'Back to Radar / Next Ride',
+        title: 'Back to Radar / Next Ride'.tr,
         icon: Iconsax.refresh,
         onTap: () => controller.loadNewRequest(),
       );

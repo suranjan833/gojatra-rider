@@ -45,7 +45,7 @@ class RideActionButtonsWidget extends GetView<AcceptRideController> {
                       ),
                       SizedBox(width: 4.w),
                       Text(
-                        'Pass',
+                        'Pass'.tr,
                         style: AppTypography.secondaryAction.copyWith(
                           color: const Color(0xFFDC2626),
                           fontWeight: FontWeight.w700,
@@ -109,7 +109,7 @@ class RideActionButtonsWidget extends GetView<AcceptRideController> {
                                       children: [
                                         Flexible(
                                           child: Text(
-                                            'Swipe to Accept',
+                                            'Swipe to Accept'.tr,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: AppTypography.primaryButton.copyWith(

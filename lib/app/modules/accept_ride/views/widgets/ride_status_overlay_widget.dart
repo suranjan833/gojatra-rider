@@ -58,7 +58,7 @@ class RideStatusOverlayWidget extends GetView<AcceptRideController> {
             ),
             SizedBox(height: 12.h),
             Text(
-              isExpired ? 'Request Timed Out' : 'Request Declined',
+              isExpired ? 'Request Timed Out'.tr : 'Request Declined'.tr,
               style: AppTypography.headingLarge.copyWith(
                 fontSize: 18.sp,
                 fontWeight: FontWeight.w800,
@@ -68,8 +68,8 @@ class RideStatusOverlayWidget extends GetView<AcceptRideController> {
             SizedBox(height: 6.h),
             Text(
               isExpired
-                  ? 'You did not respond to the incoming ride request in time.'
-                  : 'You passed this ride request. Stay online for the next trip.',
+                  ? 'You did not respond to the incoming ride request in time.'.tr
+                  : 'You passed this ride request. Stay online for the next trip.'.tr,
               textAlign: TextAlign.center,
               style: AppTypography.cardDetails.copyWith(
                 fontSize: 13.sp,
@@ -100,7 +100,7 @@ class RideStatusOverlayWidget extends GetView<AcceptRideController> {
                       SizedBox(width: 8.w),
                       Flexible(
                         child: Text(
-                          'Simulate Next Ride',
+                          'Simulate Next Ride'.tr,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTypography.primaryButton.copyWith(

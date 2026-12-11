@@ -42,7 +42,7 @@ class SosTriggerCardWidget extends GetView<SafetyCentreController> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Emergency SOS Protocol',
+                      'Emergency SOS Protocol'.tr,
                       style: TextStyle(
                         fontSize: 15.sp,
                         fontWeight: FontWeight.w800,
@@ -51,7 +51,8 @@ class SosTriggerCardWidget extends GetView<SafetyCentreController> {
                     ),
                     SizedBox(height: 2.h),
                     Text(
-                      'Press to instantly share live GPS with Go Jatra Emergency Response and emergency police units.',
+                      'Press to instantly share live GPS with Go Jatra Emergency Response and emergency police units.'
+                          .tr,
                       style: AppTypography.cardDetails.copyWith(
                         fontSize: 11.5.sp,
                         color: AppColors.softSlate,
@@ -90,7 +91,7 @@ class SosTriggerCardWidget extends GetView<SafetyCentreController> {
                     Icon(Icons.warning_rounded, size: 20.sp, color: Colors.white),
                     SizedBox(width: 8.w),
                     Text(
-                      'TRIGGER EMERGENCY SOS',
+                      'TRIGGER EMERGENCY SOS'.tr,
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w900,

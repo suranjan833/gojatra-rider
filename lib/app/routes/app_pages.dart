@@ -9,6 +9,8 @@ import '../modules/earnings/bindings/earnings_binding.dart';
 import '../modules/earnings/views/earnings_view.dart';
 import '../modules/home/bindings/home_binding.dart';
 import '../modules/home/views/home_view.dart';
+import '../modules/kyc_document_upload/bindings/kyc_document_upload_binding.dart';
+import '../modules/kyc_document_upload/views/kyc_document_upload_view.dart';
 import '../modules/kyc_documents/bindings/kyc_documents_binding.dart';
 import '../modules/kyc_documents/views/kyc_documents_view.dart';
 import '../modules/kyc_submission/bindings/kyc_submission_binding.dart';
@@ -23,6 +25,8 @@ import '../modules/profile/bindings/profile_binding.dart';
 import '../modules/profile/views/profile_view.dart';
 import '../modules/safety_centre/bindings/safety_centre_binding.dart';
 import '../modules/safety_centre/views/safety_centre_view.dart';
+import '../modules/splash/bindings/splash_binding.dart';
+import '../modules/splash/views/splash_view.dart';
 import '../modules/trips/bindings/trips_binding.dart';
 import '../modules/trips/views/trips_view.dart';
 
@@ -34,6 +38,11 @@ class AppPages {
   static const INITIAL = Routes.LANGUAGE_SELECTION;
 
   static final routes = [
+    GetPage(
+      name: _Paths.SPLASH,
+      page: () => const SplashView(),
+      binding: SplashBinding(),
+    ),
     GetPage(
       name: _Paths.LANGUAGE_SELECTION,
       page: () => AppConfig.backGuard(child: const LanguageSelectionView()),
@@ -49,6 +58,14 @@ class AppPages {
       name: _Paths.KYC_SUBMISSION,
       page: () => AppConfig.backGuard(child: const KycSubmissionView()),
       binding: KycSubmissionBinding(),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage(
+      name: _Paths.KYC_DOCUMENT_UPLOAD,
+      page: () => AppConfig.backGuard(
+        child: const KycDocumentUploadView(),
+      ),
+      binding: KycDocumentUploadBinding(),
       transition: Transition.rightToLeft,
     ),
     GetPage(

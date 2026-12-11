@@ -93,8 +93,9 @@ class AcceptRideController extends GetxController {
       status.value = RideRequestStatus.expired;
       HapticFeedback.lightImpact();
       AppConfig.showWarning(
-        title: 'Request Expired',
-        message: 'You did not respond in time. Searching for nearby rides...',
+        title: 'Request Expired'.tr,
+        message:
+            'You did not respond in time. Searching for nearby rides...'.tr,
       );
     }
   }
@@ -121,8 +122,8 @@ class AcceptRideController extends GetxController {
     HapticFeedback.selectionClick();
 
     AppConfig.showSuccess(
-      title: 'Ride Accepted!',
-      message: 'Navigate to pickup location and request the 4-digit OTP from passenger.',
+      title: 'Ride Accepted!'.tr,
+      message: 'Navigate to pickup location and request the 4-digit OTP from passenger.'.tr,
     );
   }
 
@@ -132,8 +133,8 @@ class AcceptRideController extends GetxController {
     status.value = RideRequestStatus.declined;
 
     AppConfig.showError(
-      title: 'Ride Declined',
-      message: 'Ride request passed. You remain available in the captain queue.',
+      title: 'Ride Declined'.tr,
+      message: 'Ride request passed. You remain available in the captain queue.'.tr,
     );
   }
 
@@ -142,7 +143,7 @@ class AcceptRideController extends GetxController {
     isNavigating.value = true;
     status.value = RideRequestStatus.navigating;
     AppConfig.showInfo(
-      title: 'Navigation Started',
+      title: 'Navigation Started'.tr,
       message: 'Routing to ${currentRide.value?.pickupAddress ?? 'pickup location'}. Follow live instructions.',
     );
   }
@@ -156,8 +157,8 @@ class AcceptRideController extends GetxController {
       waitSeconds.value++;
     });
     AppConfig.showSuccess(
-      title: 'Arrived at Pickup',
-      message: 'Passenger has been notified. Ask for the 4-digit OTP to start trip.',
+      title: 'Arrived at Pickup'.tr,
+      message: 'Passenger has been notified. Ask for the 4-digit OTP to start trip.'.tr,
     );
   }
 
@@ -168,14 +169,14 @@ class AcceptRideController extends GetxController {
       _waitTimer?.cancel();
       status.value = RideRequestStatus.inTrip;
       AppConfig.showSuccess(
-        title: 'OTP Verified — Trip Started',
+        title: 'OTP Verified — Trip Started'.tr,
         message: 'Driving to ${currentRide.value?.dropAddress}. Drive safely!',
       );
       return true;
     } else {
       AppConfig.showError(
-        title: 'Invalid OTP',
-        message: 'Please re-check the 4-digit PIN with the passenger.',
+        title: 'Invalid OTP'.tr,
+        message: 'Please re-check the 4-digit PIN with the passenger.'.tr,
       );
       return false;
     }
@@ -185,8 +186,8 @@ class AcceptRideController extends GetxController {
     HapticFeedback.mediumImpact();
     status.value = RideRequestStatus.payment;
     AppConfig.showInfo(
-      title: 'Trip Ended',
-      message: 'Please collect payment and confirm before completing trip.',
+      title: 'Trip Ended'.tr,
+      message: 'Please collect payment and confirm before completing trip.'.tr,
     );
   }
 
@@ -194,8 +195,11 @@ class AcceptRideController extends GetxController {
     HapticFeedback.mediumImpact();
     status.value = RideRequestStatus.completed;
     AppConfig.showSuccess(
-      title: 'Trip Completed Successfully',
-      message: '₹${currentRide.value?.fareAmount.toStringAsFixed(2)} earned. Added to your daily balance.',
+      title: 'Trip Completed Successfully'.tr,
+      message:
+          '₹@amount earned. Added to your daily balance.'.trParams({
+        'amount': currentRide.value?.fareAmount.toStringAsFixed(2) ?? '0.00',
+      }),
     );
   }
 
@@ -207,30 +211,32 @@ class AcceptRideController extends GetxController {
     HapticFeedback.lightImpact();
     final phone = currentRide.value?.passengerPhone ?? '';
     AppConfig.showInfo(
-      title: 'Calling Passenger',
-      message: 'Connecting call to $phone...',
+      title: 'Calling Passenger'.tr,
+      message: 'Connecting call to @phone...'.trParams({'phone': phone}),
     );
   }
 
   void chatPassenger() {
     HapticFeedback.lightImpact();
     AppConfig.showInfo(
-      title: 'Passenger Chat',
-      message: 'Opening in-app message channel with ${currentRide.value?.passengerName ?? 'passenger'}...',
+      title: 'Passenger Chat'.tr,
+      message: 'Opening in-app message channel with @name'.trParams({
+        'name': currentRide.value?.passengerName ?? 'passenger',
+      }),
     );
   }
 
   void cancelAcceptedRide() {
     HapticFeedback.mediumImpact();
     Get.defaultDialog(
-      title: 'Cancel Ride?',
+      title: 'Cancel Ride?'.tr,
       titleStyle: AppTypography.headingLarge.copyWith(fontSize: 18.sp),
-      middleText: 'Frequent cancellations affect your Captain acceptance score. Are you sure you want to cancel this ride?',
+      middleText: 'Frequent cancellations affect your Captain acceptance score. Are you sure you want to cancel this ride?'.tr,
       middleTextStyle: AppTypography.cardDetails.copyWith(fontSize: 13.sp),
       backgroundColor: AppColors.softWhite,
       radius: 18.r,
-      textConfirm: 'Yes, Cancel',
-      textCancel: 'Keep Ride',
+      textConfirm: 'Yes, Cancel'.tr,
+      textCancel: 'Keep Ride'.tr,
       confirmTextColor: Colors.white,
       buttonColor: AppColors.error,
       cancelTextColor: AppColors.nearBlack,
@@ -238,8 +244,8 @@ class AcceptRideController extends GetxController {
         Get.back();
         status.value = RideRequestStatus.declined;
         AppConfig.showWarning(
-          title: 'Trip Cancelled',
-          message: 'Trip was cancelled. Returning to duty radar.',
+          title: 'Trip Cancelled'.tr,
+          message: 'Trip was cancelled. Returning to duty radar.'.tr,
         );
       },
     );

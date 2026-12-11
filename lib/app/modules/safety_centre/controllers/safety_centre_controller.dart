@@ -11,24 +11,28 @@ class SafetyCentreController extends GetxController {
   void triggerSos() {
     isSosTriggered.value = true;
     AppConfig.showError(
-      title: 'EMERGENCY SOS BROADCASTED',
-      message: 'Live coordinates dispatched to Go Jatra Safety Ops & nearest response unit.',
+      title: 'EMERGENCY SOS BROADCASTED'.tr,
+      message: 'Live coordinates dispatched to Go Jatra Safety Ops & nearest response unit.'
+          .tr,
     );
   }
 
   void callEmergencyPolice() {
-    AppConfig.showInfo(title: 'Calling Emergency Services', message: 'Dialing 112...');
+    AppConfig.showInfo(title: 'Calling Emergency Services'.tr, message: 'Dialing 112...'.tr);
   }
 
   void callSafetyDesk() {
-    AppConfig.showInfo(title: 'Calling Go Jatra Safety Response', message: 'Connecting to 24/7 Captain Safety Desk...');
+    AppConfig.showInfo(
+      title: 'Calling Go Jatra Safety Response'.tr,
+      message: 'Connecting to 24/7 Captain Safety Desk...'.tr,
+    );
   }
 
   void shareLiveLocationWithContact() {
     trustedContactShared.value = true;
     AppConfig.showSuccess(
-      title: 'Location Shared',
-      message: 'Live tracking link sent via SMS to your registered emergency contact.',
+      title: 'Location Shared'.tr,
+      message: 'Live tracking link sent via SMS to your registered emergency contact.'.tr,
     );
   }
 
@@ -48,8 +52,10 @@ class SafetyCentreController extends GetxController {
     );
     incidentsList.insert(0, incident);
     AppConfig.showSuccess(
-      title: 'Incident Reported',
-      message: 'Case #$caseId recorded. Safety team will contact you within 15 minutes.',
+      title: 'Incident Reported'.tr,
+      message:
+          'Case #@id recorded. Safety team will contact you within 15 minutes.'
+              .trParams({'id': caseId}),
     );
   }
 }

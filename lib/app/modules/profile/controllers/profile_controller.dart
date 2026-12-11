@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 import '../../../data/config/app_config.dart';
+import '../../../data/localization/app_localization.dart';
 import '../../../data/models/captain_profile_model.dart';
 import '../../../data/services/rider_api_service.dart';
 import '../../../routes/app_pages.dart';
@@ -20,6 +21,8 @@ class ProfileController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    selectedLanguage.value =
+        AppLocale.nativeNames[AppLocale.currentCode] ?? 'English';
     if (RiderApiService.instance.authToken != null &&
         RiderApiService.instance.authToken!.isNotEmpty) {
       fetchProfile();
@@ -45,12 +48,31 @@ class ProfileController extends GetxController {
 
   void setNavigationApp(String app) {
     selectedNavigation.value = app;
-    AppConfig.showInfo(title: 'Navigation Updated', message: 'Primary navigation app set to $app');
+    AppConfig.showInfo(
+      title: 'Navigation Updated'.tr,
+      message: 'Primary navigation app set to @app'.trParams({'app': app}),
+    );
   }
 
+  void setLanguageCode(String code) {
+    AppLocale.change(code);
+    selectedLanguage.value = AppLocale.nativeNames[code] ?? code;
+    AppConfig.showInfo(
+      title: 'Language Updated'.tr,
+      message: selectedLanguage.value,
+    );
+  }
+
+  /// Backwards-compatible entry point used by the language picker/tests.
   void setLanguage(String lang) {
+    final match = AppLocale.nativeNames.entries
+        .where((entry) => lang.startsWith(entry.value))
+        .toList();
+    if (match.isNotEmpty) {
+      AppLocale.change(match.first.key);
+    }
     selectedLanguage.value = lang;
-    AppConfig.showInfo(title: 'Language Updated', message: 'App language updated to $lang');
+    AppConfig.showInfo(title: 'Language Updated'.tr, message: lang);
   }
 
   void openDocuments() {
@@ -63,7 +85,7 @@ class ProfileController extends GetxController {
 
   void logout() {
     RiderApiService.instance.clearSession();
-    AppConfig.showWarning(title: 'Logged Out', message: 'Captain session ended safely.');
+    AppConfig.showWarning(title: 'Logged Out'.tr, message: 'Captain session ended safely.'.tr);
     Get.offAllNamed(Routes.LOGIN);
   }
 }

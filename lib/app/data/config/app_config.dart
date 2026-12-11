@@ -181,7 +181,7 @@ class AppConfig {
               ),
               SizedBox(height: 14.h),
               Text(
-                'Leave GO JATRA Captain?',
+                'Leave GO JATRA Captain?'.tr,
                 textAlign: TextAlign.center,
                 style: AppTypography.headingLarge.copyWith(
                   fontSize: 17.sp,
@@ -190,7 +190,7 @@ class AppConfig {
               ),
               SizedBox(height: 6.h),
               Text(
-                'Are you sure you want to exit the app?',
+                'Are you sure you want to exit the app?'.tr,
                 textAlign: TextAlign.center,
                 style: AppTypography.cardDetails.copyWith(
                   fontSize: 13.sp,
@@ -214,7 +214,7 @@ class AppConfig {
                         SystemNavigator.pop();
                       },
                       child: Text(
-                        'Exit App',
+                        'Exit App'.tr,
                         style: TextStyle(
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w700,
@@ -236,7 +236,7 @@ class AppConfig {
                         ),
                         child: Center(
                           child: Text(
-                            'Stay',
+                            'Stay'.tr,
                             style: AppTypography.primaryButton.copyWith(
                               fontSize: 13.5.sp,
                             ),

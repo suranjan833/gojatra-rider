@@ -98,7 +98,7 @@ class PassengerInfoWidget extends GetView<AcceptRideController> {
                       SizedBox(width: 6.w),
                       Expanded(
                         child: Text(
-                          '${ride.passengerTripsCount} trips',
+                          '@count trips'.trParams({'count': '${ride.passengerTripsCount}'}),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTypography.cardDetails.copyWith(

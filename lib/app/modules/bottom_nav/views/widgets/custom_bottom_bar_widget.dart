@@ -47,7 +47,7 @@ class CustomBottomBarWidget extends GetView<BottomNavController> {
                 isSelected: current == 0,
                 icon: Iconsax.home_2,
                 activeIcon: Iconsax.home,
-                label: 'Home',
+                label: 'Home'.tr,
               ),
             ),
             Expanded(
@@ -56,7 +56,7 @@ class CustomBottomBarWidget extends GetView<BottomNavController> {
                 isSelected: current == 1,
                 icon: Iconsax.wallet_2,
                 activeIcon: Iconsax.wallet_3,
-                label: 'Earnings',
+                label: 'Earnings'.tr,
               ),
             ),
             Expanded(
@@ -65,7 +65,7 @@ class CustomBottomBarWidget extends GetView<BottomNavController> {
                 isSelected: current == 2,
                 icon: Iconsax.routing,
                 activeIcon: Iconsax.routing_2,
-                label: 'Trips',
+                label: 'Trips'.tr,
               ),
             ),
             Expanded(
@@ -74,7 +74,7 @@ class CustomBottomBarWidget extends GetView<BottomNavController> {
                 isSelected: current == 3,
                 icon: Iconsax.user,
                 activeIcon: Iconsax.user_edit,
-                label: 'Profile',
+                label: 'Profile'.tr,
               ),
             ),
           ],

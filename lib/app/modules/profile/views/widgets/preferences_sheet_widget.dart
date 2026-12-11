@@ -23,7 +23,7 @@ class PreferencesSheetWidget extends GetView<ProfileController> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Service Categories Allowed',
+            'Service Categories Allowed'.tr,
             style: AppTypography.headingLarge.copyWith(
               fontSize: 15.sp,
               color: AppColors.nearBlack,
@@ -32,8 +32,8 @@ class PreferencesSheetWidget extends GetView<ProfileController> {
           SizedBox(height: 10.h),
           Obx(
             () => _buildServiceSwitch(
-              title: 'Go Bike Passenger Rides',
-              subtitle: 'Accept standard 2-wheeler passenger bookings',
+              title: 'Go Bike Passenger Rides'.tr,
+              subtitle: 'Accept standard 2-wheeler passenger bookings'.tr,
               value: controller.isBikeEnabled.value,
               onChanged: (val) => controller.toggleServiceType('bike', val),
             ),
@@ -41,8 +41,8 @@ class PreferencesSheetWidget extends GetView<ProfileController> {
           const Divider(color: AppColors.stone, height: 12),
           Obx(
             () => _buildServiceSwitch(
-              title: 'Go Parcel Delivery',
-              subtitle: 'Receive package pickup and drop requests',
+              title: 'Go Parcel Delivery'.tr,
+              subtitle: 'Receive package pickup and drop requests'.tr,
               value: controller.isParcelEnabled.value,
               onChanged: (val) => controller.toggleServiceType('parcel', val),
             ),

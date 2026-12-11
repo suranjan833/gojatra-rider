@@ -108,7 +108,7 @@ class DocumentItemCardWidget extends GetView<KycDocumentsController> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Doc ID: ${document.documentNumber}',
+                'Doc ID: @id'.trParams({'id': document.documentNumber}),
                 style: TextStyle(
                   fontSize: 11.sp,
                   fontWeight: FontWeight.w600,
@@ -165,7 +165,7 @@ class DocumentItemCardWidget extends GetView<KycDocumentsController> {
               onPressed: () => controller.simulateDocumentUpload(document.id),
               icon: Icon(Iconsax.camera, size: 14.sp, color: AppColors.deepForestGreen),
               label: Text(
-                'Update & Upload',
+                'Update & Upload'.tr,
                 style: TextStyle(
                   fontSize: 11.5.sp,
                   fontWeight: FontWeight.w700,

@@ -1,15 +1,33 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    hide GlobalMaterialLocalizations;
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/data/config/appcolor.dart';
+import 'app/data/localization/app_localization.dart';
+import 'app/data/services/rider_api_service.dart';
+import 'app/data/services/session_store.dart';
 import 'app/routes/app_pages.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Restore the saved Captain session so the app resumes without asking for
+  // the language, mobile number or OTP again.
+  await SessionStore.init();
+  await AppLocale.load();
+  RiderApiService.instance.authToken = SessionStore.token;
+
+  final initialLocale = SessionStore.languageCode ?? AppLocale.fallback;
+  final initialRoute = SessionStore.hasSession
+      ? Routes.SPLASH
+      : SessionStore.hasSelectedLanguage
+          ? Routes.LOGIN
+          : AppPages.INITIAL;
 
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
@@ -30,11 +48,21 @@ void main() {
           title: "Go Jatra Rider",
           debugShowCheckedModeBanner: false,
           enableLog: kDebugMode,
-          initialRoute: AppPages.INITIAL,
+          initialRoute: initialRoute,
           getPages: AppPages.routes,
+          translations: AppTranslations(AppLocale.data),
+          locale: Locale(
+            AppLocale.supported.contains(initialLocale)
+                ? initialLocale
+                : AppLocale.fallback,
+          ),
+          fallbackLocale: const Locale(AppLocale.fallback),
+          supportedLocales:
+              AppLocale.supported.map((code) => Locale(code)).toList(),
           localizationsDelegates: const [
-            DefaultMaterialLocalizations.delegate,
-            DefaultWidgetsLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
           ],
           builder: (context, widgetChild) {
             final theme = ThemeData(

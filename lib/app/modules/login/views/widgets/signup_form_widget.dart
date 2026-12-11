@@ -35,7 +35,9 @@ class SignupFormWidget extends GetView<LoginController> {
               Expanded(
                 child: Obx(
                   () => Text(
-                    'Registering +91 ${controller.phoneNumber.value}',
+                    'Registering +91 @phone'.trParams({
+                      'phone': controller.phoneNumber.value,
+                    }),
                     style: TextStyle(
                       fontSize: 12.5.sp,
                       fontWeight: FontWeight.w700,
@@ -47,7 +49,7 @@ class SignupFormWidget extends GetView<LoginController> {
               InkWell(
                 onTap: controller.goBackToPhoneEntry,
                 child: Text(
-                  'Change',
+                  'Change'.tr,
                   style: TextStyle(
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w700,
@@ -61,18 +63,18 @@ class SignupFormWidget extends GetView<LoginController> {
         ),
         SizedBox(height: 18.h),
 
-        _buildLabel('Full Name (as per Driving Licence) *'),
+        _buildLabel('Full Name (as per Driving Licence) *'.tr),
         _buildInputField(
           controller: controller.fullNameController,
-          hint: 'e.g. SBS',
+          hint: 'e.g. SBS'.tr,
           icon: Iconsax.user,
         ),
         SizedBox(height: 14.h),
 
-        _buildLabel('Date of Birth *'),
+        _buildLabel('Date of Birth *'.tr),
         _buildInputField(
           controller: controller.dobController,
-          hint: 'Tap to select DD/MM/YYYY',
+          hint: 'Tap to select DD/MM/YYYY'.tr,
           icon: Iconsax.calendar_1,
           readOnly: true,
           onTap: () {
@@ -86,10 +88,10 @@ class SignupFormWidget extends GetView<LoginController> {
         ),
         SizedBox(height: 14.h),
 
-        _buildLabel('Emergency Contact Number *'),
+        _buildLabel('Emergency Contact Number *'.tr),
         _buildInputField(
           controller: controller.emergencyPhoneController,
-          hint: '10-digit family or friend number',
+          hint: '10-digit family or friend number'.tr,
           icon: Iconsax.call,
           keyboardType: TextInputType.phone,
           maxLength: 10,
@@ -100,7 +102,7 @@ class SignupFormWidget extends GetView<LoginController> {
         ),
         SizedBox(height: 16.h),
 
-        _buildLabel('Select Vehicle Category *'),
+        _buildLabel('Select Vehicle Category *'.tr),
         SizedBox(height: 6.h),
         Obx(() {
           if (controller.isLoadingCategories.value) {
@@ -116,13 +118,13 @@ class SignupFormWidget extends GetView<LoginController> {
               children: [
                 Expanded(
                   child: Text(
-                    'Could not load vehicle categories from server.',
+                    'Could not load vehicle categories from server.'.tr,
                     style: TextStyle(fontSize: 12.sp, color: AppColors.error),
                   ),
                 ),
                 TextButton(
                   onPressed: controller.loadVehicleCategories,
-                  child: const Text('Retry'),
+                  child: Text('Retry'.tr),
                 ),
               ],
             );
@@ -178,7 +180,7 @@ class SignupFormWidget extends GetView<LoginController> {
                             borderRadius: BorderRadius.circular(5.r),
                           ),
                           child: Text(
-                            'Coming Soon',
+                            'Coming Soon'.tr,
                             style: TextStyle(
                               fontSize: 9.sp,
                               fontWeight: FontWeight.w800,
@@ -196,10 +198,10 @@ class SignupFormWidget extends GetView<LoginController> {
         }),
         SizedBox(height: 16.h),
 
-        _buildLabel('Vehicle Registration Number *'),
+        _buildLabel('Vehicle Registration Number *'.tr),
         _buildInputField(
           controller: controller.vehicleRegController,
-          hint: 'e.g. WB 02 AJ 4492',
+          hint: 'e.g. WB 02 AJ 4492'.tr,
           icon: Iconsax.car,
           textCapitalization: TextCapitalization.characters,
         ),
@@ -239,7 +241,7 @@ class SignupFormWidget extends GetView<LoginController> {
                           children: [
                             Flexible(
                               child: Text(
-                                'Continue to KYC & Selfie',
+                                'Continue to KYC & Selfie'.tr,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTypography.primaryButton

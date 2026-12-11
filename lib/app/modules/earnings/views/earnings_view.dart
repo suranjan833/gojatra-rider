@@ -23,7 +23,7 @@ class EarningsView extends GetView<EarningsController> {
         elevation: 0,
         centerTitle: false,
         title: Text(
-          'Earnings & Payouts',
+          'Earnings & Payouts'.tr,
           style: AppTypography.headingLarge.copyWith(
             fontSize: 18.sp,
             color: AppColors.nearBlack,
@@ -35,8 +35,8 @@ class EarningsView extends GetView<EarningsController> {
             onPressed: () {
               HapticFeedback.selectionClick();
               Get.snackbar(
-                'Statement Download',
-                'Your PDF weekly settlement statement has been saved.',
+                'Statement Download'.tr,
+                'Your PDF weekly settlement statement has been saved.'.tr,
                 snackPosition: SnackPosition.TOP,
               );
             },
@@ -72,14 +72,14 @@ class EarningsView extends GetView<EarningsController> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Active Incentives & Quests',
+                    'Active Incentives & Quests'.tr,
                     style: AppTypography.headingLarge.copyWith(
                       fontSize: 15.sp,
                       color: AppColors.nearBlack,
                     ),
                   ),
                   Text(
-                    '3 Available',
+                    '3 Available'.tr,
                     style: TextStyle(
                       fontSize: 11.sp,
                       color: AppColors.deepForestGreen,
@@ -110,11 +110,11 @@ class EarningsView extends GetView<EarningsController> {
         scrollDirection: Axis.horizontal,
         child: Row(
           children: [
-            _buildChip('Today', EarningsTimeframe.today, selected == EarningsTimeframe.today),
+            _buildChip('Today'.tr, EarningsTimeframe.today, selected == EarningsTimeframe.today),
             SizedBox(width: 8.w),
-            _buildChip('This Week', EarningsTimeframe.thisWeek, selected == EarningsTimeframe.thisWeek),
+            _buildChip('This Week'.tr, EarningsTimeframe.thisWeek, selected == EarningsTimeframe.thisWeek),
             SizedBox(width: 8.w),
-            _buildChip('This Month', EarningsTimeframe.thisMonth, selected == EarningsTimeframe.thisMonth),
+            _buildChip('This Month'.tr, EarningsTimeframe.thisMonth, selected == EarningsTimeframe.thisMonth),
           ],
         ),
       );

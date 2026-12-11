@@ -28,7 +28,7 @@ class PayoutSheetWidget extends GetView<EarningsController> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Payout & Withdrawal',
+                'Payout & Withdrawal'.tr,
                 style: AppTypography.headingLarge.copyWith(
                   fontSize: 15.sp,
                   color: AppColors.nearBlack,
@@ -42,7 +42,7 @@ class PayoutSheetWidget extends GetView<EarningsController> {
                     borderRadius: BorderRadius.circular(6.r),
                   ),
                   child: Text(
-                    controller.payoutStatus.value,
+                    controller.payoutStatus.value.tr,
                     style: TextStyle(
                       fontSize: 10.sp,
                       fontWeight: FontWeight.w700,
@@ -76,7 +76,7 @@ class PayoutSheetWidget extends GetView<EarningsController> {
                   children: [
                     Obx(
                       () => Text(
-                        controller.bankAccountMasked.value,
+                        controller.bankAccountMasked.value.tr,
                         style: AppTypography.locationTitle.copyWith(
                           fontSize: 13.sp,
                           color: AppColors.nearBlack,
@@ -85,7 +85,9 @@ class PayoutSheetWidget extends GetView<EarningsController> {
                     ),
                     Obx(
                       () => Text(
-                        'UPI: ${controller.upiId.value}',
+                        'UPI: @upi'.trParams({
+                          'upi': controller.upiId.value.tr,
+                        }),
                         style: AppTypography.cardDetails.copyWith(
                           fontSize: 11.sp,
                           color: AppColors.softSlate,
@@ -119,7 +121,9 @@ class PayoutSheetWidget extends GetView<EarningsController> {
                     SizedBox(width: 8.w),
                     Obx(
                       () => Text(
-                        'Withdraw ₹${controller.netBalance.value.toStringAsFixed(2)}',
+                        'Withdraw ₹@amount'.trParams({
+                          'amount': controller.netBalance.value.toStringAsFixed(2),
+                        }),
                         style: AppTypography.primaryButton.copyWith(
                           fontSize: 14.sp,
                         ),

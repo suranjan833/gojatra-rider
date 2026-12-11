@@ -94,7 +94,7 @@ class DobCalendarSheetWidget extends GetView<LoginController> {
                         ),
                         onPressed: () => Get.back(),
                         child: Text(
-                          'Cancel',
+                          'Cancel'.tr,
                           style: TextStyle(
                             fontSize: 13.5.sp,
                             fontWeight: FontWeight.w700,
@@ -125,7 +125,7 @@ class DobCalendarSheetWidget extends GetView<LoginController> {
                           ),
                           child: Center(
                             child: Text(
-                              'Confirm Date',
+                              'Confirm Date'.tr,
                               style: AppTypography.primaryButton.copyWith(
                                 fontSize: 14.5.sp,
                               ),
@@ -168,7 +168,7 @@ class DobCalendarSheetWidget extends GetView<LoginController> {
           ),
           SizedBox(height: 14.h),
           Text(
-            'SELECT DATE OF BIRTH',
+            'SELECT DATE OF BIRTH'.tr,
             style: AppTypography.welcomeLabel.copyWith(
               fontSize: 10.5.sp,
               color: AppColors.champagneGold,
@@ -188,7 +188,7 @@ class DobCalendarSheetWidget extends GetView<LoginController> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${dob.day} ${_shortMonths[dob.month - 1]} ${dob.year}',
+                        '${dob.day} ${_shortMonths[dob.month - 1].tr} ${dob.year}',
                         style: AppTypography.sectionTitle.copyWith(
                           fontSize: 24.sp,
                           color: Colors.white,
@@ -197,7 +197,8 @@ class DobCalendarSheetWidget extends GetView<LoginController> {
                       ),
                       SizedBox(height: 2.h),
                       Text(
-                        'Age: $age years • Minimum 18+ required',
+                        'Age: @age years • Minimum 18+ required'
+                            .trParams({'age': '$age'}),
                         style: TextStyle(
                           fontSize: 11.sp,
                           color: AppColors.stone,
@@ -345,7 +346,7 @@ class DobCalendarSheetWidget extends GetView<LoginController> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        '${_months[monthDate.month - 1]} ${monthDate.year}',
+                        '${_months[monthDate.month - 1].tr} ${monthDate.year}',
                         style: AppTypography.headingLarge.copyWith(
                           fontSize: 15.sp,
                           color: AppColors.nearBlack,

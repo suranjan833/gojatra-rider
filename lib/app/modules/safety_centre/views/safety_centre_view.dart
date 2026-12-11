@@ -27,7 +27,7 @@ class SafetyCentreView extends GetView<SafetyCentreController> {
           onPressed: () => Get.back(),
         ),
         title: Text(
-          'Captain Safety Centre',
+          'Captain Safety Centre'.tr,
           style: AppTypography.headingLarge.copyWith(
             fontSize: 18.sp,
             color: AppColors.nearBlack,
@@ -46,7 +46,7 @@ class SafetyCentreView extends GetView<SafetyCentreController> {
 
               // Emergency Calling & Sharing Actions
               Text(
-                'Quick Safety Assistance',
+                'Quick Safety Assistance'.tr,
                 style: AppTypography.headingLarge.copyWith(
                   fontSize: 15.sp,
                   color: AppColors.nearBlack,
@@ -57,8 +57,8 @@ class SafetyCentreView extends GetView<SafetyCentreController> {
                 children: [
                   Expanded(
                     child: _buildActionTile(
-                      title: 'Police 112',
-                      subtitle: 'Emergency dial',
+                      title: 'Police 112'.tr,
+                      subtitle: 'Emergency dial'.tr,
                       icon: Icons.local_police_rounded,
                       iconColor: AppColors.error,
                       onTap: () => controller.callEmergencyPolice(),
@@ -67,8 +67,8 @@ class SafetyCentreView extends GetView<SafetyCentreController> {
                   SizedBox(width: 10.w),
                   Expanded(
                     child: _buildActionTile(
-                      title: 'Safety Ops',
-                      subtitle: '24/7 Response',
+                      title: 'Safety Ops'.tr,
+                      subtitle: '24/7 Response'.tr,
                       icon: Iconsax.headphone,
                       iconColor: AppColors.deepForestGreen,
                       onTap: () => controller.callSafetyDesk(),
@@ -78,7 +78,7 @@ class SafetyCentreView extends GetView<SafetyCentreController> {
               ),
               SizedBox(height: 10.h),
               _buildActionTile(
-                title: 'Share Live Trip with Emergency Contact',
+                title: 'Share Live Trip with Emergency Contact'.tr,
                 subtitle: 'SBS Emergency (+91 98310 98765)',
                 icon: Iconsax.share,
                 iconColor: AppColors.deepForestGreen,
@@ -91,7 +91,7 @@ class SafetyCentreView extends GetView<SafetyCentreController> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Incident Cases & Reports',
+                    'Incident Cases & Reports'.tr,
                     style: AppTypography.headingLarge.copyWith(
                       fontSize: 15.sp,
                       color: AppColors.nearBlack,
@@ -106,7 +106,7 @@ class SafetyCentreView extends GetView<SafetyCentreController> {
                     },
                     icon: Icon(Iconsax.add_circle, size: 16.sp, color: AppColors.deepForestGreen),
                     label: Text(
-                      'Report Issue',
+                      'Report Issue'.tr,
                       style: TextStyle(
                         fontSize: 12.sp,
                         fontWeight: FontWeight.w700,
@@ -126,7 +126,7 @@ class SafetyCentreView extends GetView<SafetyCentreController> {
                     padding: EdgeInsets.all(20.r),
                     alignment: Alignment.center,
                     child: Text(
-                      'No safety incidents reported.',
+                      'No safety incidents reported.'.tr,
                       style: TextStyle(color: AppColors.softSlate, fontSize: 12.sp),
                     ),
                   );
@@ -236,7 +236,7 @@ class SafetyCentreView extends GetView<SafetyCentreController> {
                   borderRadius: BorderRadius.circular(6.r),
                 ),
                 child: Text(
-                  incident.status,
+                  incident.status.tr,
                   style: TextStyle(
                     fontSize: 10.sp,
                     fontWeight: FontWeight.w700,
@@ -256,7 +256,10 @@ class SafetyCentreView extends GetView<SafetyCentreController> {
           ),
           SizedBox(height: 6.h),
           Text(
-            'Case Ref: ${incident.caseId} • Trip: ${incident.tripId ?? 'N/A'}',
+            'Case Ref: @case • Trip: @trip'.trParams({
+              'case': incident.caseId,
+              'trip': incident.tripId ?? 'N/A',
+            }),
             style: TextStyle(
               fontSize: 10.sp,
               color: AppColors.textMuted,

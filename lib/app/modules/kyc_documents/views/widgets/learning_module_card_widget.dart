@@ -54,7 +54,10 @@ class LearningModuleCardWidget extends GetView<KycDocumentsController> {
                 ),
                 SizedBox(height: 2.h),
                 Text(
-                  '${module.durationMinutes} mins • ${module.summary}',
+                  '@mins mins • @summary'.trParams({
+                    'mins': '${module.durationMinutes}',
+                    'summary': module.summary,
+                  }),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.cardDetails.copyWith(
@@ -74,7 +77,7 @@ class LearningModuleCardWidget extends GetView<KycDocumentsController> {
                 borderRadius: BorderRadius.circular(6.r),
               ),
               child: Text(
-                'Passed 100%',
+                'Passed 100%'.tr,
                 style: TextStyle(
                   fontSize: 10.sp,
                   fontWeight: FontWeight.w700,
@@ -92,7 +95,7 @@ class LearningModuleCardWidget extends GetView<KycDocumentsController> {
               ),
               onPressed: () => controller.completeLearningQuiz(module.id),
               child: Text(
-                'Take Quiz',
+                'Take Quiz'.tr,
                 style: TextStyle(fontSize: 10.5.sp, color: Colors.white, fontWeight: FontWeight.w700),
               ),
             ),

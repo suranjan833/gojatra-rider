@@ -56,14 +56,14 @@ class LanguageSelectionView extends GetView<LanguageSelectionController> {
               SizedBox(height: 20.h),
 
               Text(
-                'Choose your\npreferred language',
+                'Choose your\npreferred language'.tr,
                 style: AppTypography.destinationQuestion.copyWith(
                   color: AppColors.nearBlack,
                 ),
               ),
               SizedBox(height: 8.h),
               Text(
-                'Select a language to continue setting up your Captain account.',
+                'Select a language to continue setting up your Captain account.'.tr,
                 style: AppTypography.supportingCopy.copyWith(
                   fontSize: 14.5.sp,
                   color: AppColors.softSlate,
@@ -159,7 +159,7 @@ class LanguageSelectionView extends GetView<LanguageSelectionController> {
                                     ),
                                     SizedBox(height: 2.h),
                                     Text(
-                                      lang.subtitle,
+                                      lang.subtitle.tr,
                                       style: TextStyle(
                                         fontSize: 12.sp,
                                         color: AppColors.softSlate,
@@ -252,7 +252,7 @@ class LanguageSelectionView extends GetView<LanguageSelectionController> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'Continue',
+                          'Continue'.tr,
                           style: AppTypography.primaryButton.copyWith(
                             fontSize: 16.sp,
                           ),

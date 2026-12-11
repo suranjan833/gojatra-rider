@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
-import '../../../data/config/app_config.dart';
+import '../../../data/localization/app_localization.dart';
 import '../../../routes/app_pages.dart';
 
 class LanguageOption {
@@ -21,6 +21,12 @@ class LanguageOption {
 class LanguageSelectionController extends GetxController {
   final selectedLanguageCode = 'en'.obs;
   final statusBanner = ''.obs;
+
+  @override
+  void onInit() {
+    super.onInit();
+    selectedLanguageCode.value = AppLocale.currentCode;
+  }
 
   final List<LanguageOption> languages = const [
     LanguageOption(
@@ -46,27 +52,14 @@ class LanguageSelectionController extends GetxController {
   void selectLanguage(LanguageOption option) {
     HapticFeedback.selectionClick();
     selectedLanguageCode.value = option.code;
-
-    if (option.code != 'en') {
-      statusBanner.value = 'English is now primary language';
-      AppConfig.showInfo(
-        title: 'Language Notice',
-        message: 'English is now primary language',
-      );
-    } else {
-      statusBanner.value = '';
-    }
+    statusBanner.value = '';
+    // Apply immediately so the whole app switches language live.
+    AppLocale.change(option.code);
   }
 
   Future<void> continueToLogin() async {
     HapticFeedback.mediumImpact();
-    if (selectedLanguageCode.value != 'en') {
-      AppConfig.showInfo(
-        title: 'Language Notice',
-        message: 'English is now primary language',
-      );
-      await Future.delayed(const Duration(milliseconds: 250));
-    }
+    AppLocale.change(selectedLanguageCode.value);
     Get.offAllNamed(Routes.LOGIN);
   }
 }

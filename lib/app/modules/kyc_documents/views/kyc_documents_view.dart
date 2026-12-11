@@ -25,7 +25,7 @@ class KycDocumentsView extends GetView<KycDocumentsController> {
           onPressed: () => Get.back(),
         ),
         title: Text(
-          'Documents & Compliance',
+          'Documents & Compliance'.tr,
           style: AppTypography.headingLarge.copyWith(
             fontSize: 18.sp,
             color: AppColors.nearBlack,
@@ -65,7 +65,7 @@ class KycDocumentsView extends GetView<KycDocumentsController> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Duty Eligible Status: Active',
+                            'Duty Eligible Status: Active'.tr,
                             style: TextStyle(
                               fontSize: 13.5.sp,
                               fontWeight: FontWeight.w700,
@@ -74,7 +74,7 @@ class KycDocumentsView extends GetView<KycDocumentsController> {
                           ),
                           SizedBox(height: 2.h),
                           Text(
-                            '1 document expiring soon. Keep your credentials up to date to prevent duty lockout.',
+                            '1 document expiring soon. Keep your credentials up to date to prevent duty lockout.'.tr,
                             style: TextStyle(
                               fontSize: 11.sp,
                               color: AppColors.stone,
@@ -90,7 +90,7 @@ class KycDocumentsView extends GetView<KycDocumentsController> {
 
               // Required Documents List
               Text(
-                'Required Documents (4)',
+                'Required Documents (4)'.tr,
                 style: AppTypography.headingLarge.copyWith(
                   fontSize: 15.sp,
                   color: AppColors.nearBlack,
@@ -111,14 +111,14 @@ class KycDocumentsView extends GetView<KycDocumentsController> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Operational Learning Modules',
+                    'Operational Learning Modules'.tr,
                     style: AppTypography.headingLarge.copyWith(
                       fontSize: 15.sp,
                       color: AppColors.nearBlack,
                     ),
                   ),
                   Text(
-                    '3 of 4 Passed',
+                    '3 of 4 Passed'.tr,
                     style: TextStyle(
                       fontSize: 11.sp,
                       color: AppColors.deepForestGreen,

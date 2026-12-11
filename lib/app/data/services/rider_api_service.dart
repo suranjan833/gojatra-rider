@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import 'session_store.dart';
+
 class VehicleCategoryItem {
   final int id;
   final String name;
@@ -71,14 +73,19 @@ class RiderApiService {
     return headers;
   }
 
+  static const String _ansiYellow = '\x1B[33m';
+  static const String _ansiReset = '\x1B[0m';
+
   void _log(String message) {
     if (kDebugMode) {
-      debugPrint('[RiderAPI] $message');
+      // Yellow so API request/response lines stand out in the console log.
+      debugPrint('$_ansiYellow[RiderAPI] $message$_ansiReset');
     }
   }
 
   ApiResult _parseResponse(http.Response res, {String? endpoint}) {
-    _log('RES ${res.statusCode} ${endpoint ?? ''} -> ${res.body}');
+    final api = (endpoint == null || endpoint.isEmpty) ? '' : '$endpoint ';
+    _log('RES ${res.statusCode} $api-> ${res.body}');
     try {
       final decoded = jsonDecode(res.body);
       if (decoded is Map<String, dynamic>) {
@@ -142,7 +149,11 @@ class RiderApiService {
       'otp': otp,
     });
     if (res.success && res.data != null) {
-      authToken = res.data!['token']?.toString();
+      final token = res.data!['token']?.toString() ?? '';
+      authToken = token;
+      if (token.isNotEmpty) {
+        SessionStore.saveSession(token: token, phone: phone);
+      }
       if (res.data!['progress'] is Map<String, dynamic>) {
         latestProgress = res.data!['progress'] as Map<String, dynamic>;
       }
@@ -175,6 +186,7 @@ class RiderApiService {
     String? filePath,
     String? docLabel,
     String? docNumber,
+    String? side,
   }) async {
     try {
       final uri = Uri.parse('$baseUrl/app/api/rider/kyc/upload');
@@ -190,6 +202,9 @@ class RiderApiService {
         }
         if (docNumber != null && docNumber.isNotEmpty) {
           request.fields['doc_number'] = docNumber;
+        }
+        if (side != null && side.isNotEmpty) {
+          request.fields['side'] = side;
         }
         request.files.add(await http.MultipartFile.fromPath('file', filePath));
 
@@ -209,6 +224,7 @@ class RiderApiService {
         'type': type,
         if (docLabel != null && docLabel.isNotEmpty) 'doc_label': docLabel,
         if (docNumber != null && docNumber.isNotEmpty) 'doc_number': docNumber,
+        if (side != null && side.isNotEmpty) 'side': side,
         'file_url': filePath?.isNotEmpty == true
             ? filePath
             : 'uploads/riders/pending/$type.jpg',
@@ -217,7 +233,8 @@ class RiderApiService {
         latestProgress = res.data!['progress'] as Map<String, dynamic>;
       }
       return res;
-    } catch (_) {
+    } catch (e) {
+      _log('MULTIPART ERROR /app/api/rider/kyc/upload -> $e');
       return const ApiResult(
         success: false,
         statusCode: 0,
@@ -319,5 +336,6 @@ class RiderApiService {
   void clearSession() {
     authToken = null;
     latestProgress = null;
+    SessionStore.clearSession();
   }
 }

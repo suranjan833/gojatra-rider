@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -14,6 +16,11 @@ class SelfieCaptureCardWidget extends GetView<KycSubmissionController> {
   Widget build(BuildContext context) {
     return Obx(() {
       final captured = controller.isSelfieCaptured.value;
+      final selfiePath = controller.selfiePath.value;
+      final hasPreview = selfiePath.isNotEmpty;
+      final isLocalFile = hasPreview &&
+          !selfiePath.startsWith('http') &&
+          File(selfiePath).existsSync();
 
       return Container(
         width: double.infinity,
@@ -65,7 +72,7 @@ class SelfieCaptureCardWidget extends GetView<KycSubmissionController> {
                         children: [
                           Flexible(
                             child: Text(
-                              'Live Captain Selfie',
+                              'Live Captain Selfie'.tr,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppTypography.headingLarge.copyWith(
@@ -85,7 +92,7 @@ class SelfieCaptureCardWidget extends GetView<KycSubmissionController> {
                               borderRadius: BorderRadius.circular(6.r),
                             ),
                             child: Text(
-                              captured ? 'Captured' : 'Required',
+                              captured ? 'Captured'.tr : 'Required'.tr,
                               style: TextStyle(
                                 fontSize: 10.sp,
                                 fontWeight: FontWeight.w800,
@@ -100,8 +107,8 @@ class SelfieCaptureCardWidget extends GetView<KycSubmissionController> {
                       SizedBox(height: 4.h),
                       Text(
                         captured
-                            ? 'Face matched & ready for KYC submission.'
-                            : 'Remove helmet/sunglasses and take a clear selfie in good lighting.',
+                            ? 'Face matched & ready for KYC submission.'.tr
+                            : 'Remove helmet/sunglasses and take a clear selfie in good lighting.'.tr,
                         style: AppTypography.cardDetails.copyWith(
                           fontSize: 11.5.sp,
                           color: AppColors.softSlate,
@@ -112,6 +119,72 @@ class SelfieCaptureCardWidget extends GetView<KycSubmissionController> {
                 ),
               ],
             ),
+            if (captured && hasPreview) ...[
+              SizedBox(height: 12.h),
+              GestureDetector(
+                onTap: controller.previewSelfie,
+                child: Stack(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(14.r),
+                      child: isLocalFile
+                          ? Image.file(
+                              File(selfiePath),
+                              width: double.infinity,
+                              height: 150.h,
+                              fit: BoxFit.cover,
+                            )
+                          : Image.network(
+                              selfiePath,
+                              width: double.infinity,
+                              height: 150.h,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => Container(
+                                height: 150.h,
+                                color: AppColors.surfaceWarm,
+                                child: Center(
+                                  child: Icon(
+                                    Iconsax.image,
+                                    size: 30.sp,
+                                    color: AppColors.softSlate,
+                                  ),
+                                ),
+                              ),
+                            ),
+                    ),
+                    Positioned(
+                      top: 8.h,
+                      right: 8.w,
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 8.w,
+                          vertical: 4.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.55),
+                          borderRadius: BorderRadius.circular(8.r),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Iconsax.eye, size: 12.sp, color: Colors.white),
+                            SizedBox(width: 4.w),
+                            Text(
+                              'Tap to preview'.tr,
+                              style: TextStyle(
+                                fontSize: 9.5.sp,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             SizedBox(height: 14.h),
             InkWell(
               onTap: captured
@@ -139,7 +212,7 @@ class SelfieCaptureCardWidget extends GetView<KycSubmissionController> {
                       ),
                       SizedBox(width: 8.w),
                       Text(
-                        captured ? 'Retake Selfie' : 'Take Live Selfie',
+                        captured ? 'Retake Selfie'.tr : 'Take Live Selfie'.tr,
                         style: TextStyle(
                           fontSize: 13.5.sp,
                           fontWeight: FontWeight.w700,

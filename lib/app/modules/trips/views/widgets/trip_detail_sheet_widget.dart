@@ -29,7 +29,7 @@ class TripDetailSheetWidget extends GetView<TripsController> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Trip Breakdown — ${trip.id}',
+                'Trip Breakdown — @id'.trParams({'id': trip.id}),
                 style: AppTypography.headingLarge.copyWith(
                   fontSize: 16.sp,
                   color: AppColors.nearBlack,
@@ -44,15 +44,15 @@ class TripDetailSheetWidget extends GetView<TripsController> {
           SizedBox(height: 12.h),
 
           // Payout Details
-          _buildDetailRow('Total Customer Fare', '₹${trip.totalFare.toStringAsFixed(2)}'),
-          _buildDetailRow('Platform Commission', '-₹${trip.platformFee.toStringAsFixed(2)}'),
+          _buildDetailRow('Total Customer Fare'.tr, '₹${trip.totalFare.toStringAsFixed(2)}'),
+          _buildDetailRow('Platform Commission'.tr, '-₹${trip.platformFee.toStringAsFixed(2)}'),
           if (trip.incentiveBonus > 0)
-            _buildDetailRow('Incentive / Rush Bonus', '+₹${trip.incentiveBonus.toStringAsFixed(2)}'),
+            _buildDetailRow('Incentive / Rush Bonus'.tr, '+₹${trip.incentiveBonus.toStringAsFixed(2)}'),
           if (trip.tipAmount > 0)
-            _buildDetailRow('Passenger Tip', '+₹${trip.tipAmount.toStringAsFixed(2)}'),
+            _buildDetailRow('Passenger Tip'.tr, '+₹${trip.tipAmount.toStringAsFixed(2)}'),
           const Divider(color: AppColors.warmBeige, height: 16),
           _buildDetailRow(
-            'Captain Net Payout',
+            'Captain Net Payout'.tr,
             '₹${trip.captainPayout.toStringAsFixed(2)}',
             isBold: true,
           ),
@@ -60,7 +60,10 @@ class TripDetailSheetWidget extends GetView<TripsController> {
 
           // Route & Customer
           Text(
-            'Passenger: ${trip.passengerName} (Rating: ${trip.passengerRating} ★)',
+            'Passenger: @name (Rating: @rating ★)'.trParams({
+              'name': trip.passengerName,
+              'rating': '${trip.passengerRating}',
+            }),
             style: AppTypography.cardDetails.copyWith(
               fontSize: 12.sp,
               color: AppColors.softSlate,
@@ -75,10 +78,10 @@ class TripDetailSheetWidget extends GetView<TripsController> {
                 child: OutlinedButton.icon(
                   onPressed: () {
                     Get.back();
-                    Get.snackbar('Invoice', 'Trip invoice shared via SMS / Email.');
+                    Get.snackbar('Invoice'.tr, 'Trip invoice shared via SMS / Email.'.tr);
                   },
                   icon: Icon(Iconsax.receipt, size: 16.sp),
-                  label: const Text('Receipt'),
+                  label: Text('Receipt'.tr),
                 ),
               ),
               SizedBox(width: 12.w),
@@ -89,10 +92,14 @@ class TripDetailSheetWidget extends GetView<TripsController> {
                   ),
                   onPressed: () {
                     Get.back();
-                    Get.snackbar('Support', 'Support agent connected for ${trip.id}.');
+                    Get.snackbar(
+                      'Support'.tr,
+                      'Support agent connected for @id.'
+                          .trParams({'id': trip.id}),
+                    );
                   },
                   icon: Icon(Iconsax.message_question, size: 16.sp, color: Colors.white),
-                  label: const Text('Trip Support', style: TextStyle(color: Colors.white)),
+                  label: Text('Trip Support'.tr, style: TextStyle(color: Colors.white)),
                 ),
               ),
             ],
