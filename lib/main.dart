@@ -16,8 +16,6 @@ import 'app/routes/app_pages.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Restore the saved Captain session so the app resumes without asking for
-  // the language, mobile number or OTP again.
   await SessionStore.init();
   await AppLocale.load();
   RiderApiService.instance.authToken = SessionStore.token;
