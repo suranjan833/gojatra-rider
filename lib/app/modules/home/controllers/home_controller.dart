@@ -1,8 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../data/config/app_config.dart';
+import '../../../data/config/app_typography.dart';
+import '../../../data/config/appcolor.dart';
 import '../../../data/services/rider_api_service.dart';
+import '../../../routes/app_pages.dart';
 
 class HomeController extends GetxController {
   final RiderApiService _api = RiderApiService.instance;
@@ -10,8 +18,14 @@ class HomeController extends GetxController {
   final isOnline = false.obs;
   final isTogglingDuty = false.obs;
   final hasActiveSubscription = false.obs;
+  final hasCheckedSubscription = false.obs;
+  final subscriptionStatus = 'none'.obs; // active | expired | none
+  final activeSubscriptionExpiry = ''.obs;
+  final remainingSubscriptionDays = 0.obs;
+  bool _hasShownSubscriptionAlert = false;
   final todayEarnings = 0.0.obs;
   final completedTrips = 0.obs;
+  final hasActiveRide = false.obs;
   final captainRating = 5.0.obs;
   final acceptanceRate = '100%'.obs;
   final kycStatus = 'incomplete'.obs;
@@ -21,6 +35,8 @@ class HomeController extends GetxController {
   final isNetworkConnected = true.obs;
   final isDocumentsValid = true.obs;
   final isVehicleSelected = true.obs;
+  final networkSpeedLabel = 'Checking...'.obs;
+  final isCheckingPreflight = false.obs;
 
   final selectedOfflineReason = RxnString();
   final demandLevel = 'High Demand'.tr.obs;
@@ -55,6 +71,10 @@ class HomeController extends GetxController {
     isOnline.value = res.data!['is_online'] == true;
     kycStatus.value = res.data!['kyc_status']?.toString() ?? kycStatus.value;
     isDocumentsValid.value = kycStatus.value == 'approved';
+
+    if (res.data!.containsKey('has_active_subscription')) {
+      _applySubscriptionPayload(res.data!);
+    }
   }
 
   Future<void> fetchLiveDashboard() async {
@@ -69,7 +89,9 @@ class HomeController extends GetxController {
       kycStatus.value = profile['kyc_status']?.toString() ?? 'incomplete';
       isDocumentsValid.value = kycStatus.value == 'approved';
     }
-    hasActiveSubscription.value = res.data!['active_subscription'] != null;
+    _applySubscriptionPayload(res.data!);
+    hasActiveRide.value =
+        res.data!['active_ride'] != null || res.data!['current_ride'] != null;
     if (stats != null) {
       todayEarnings.value =
           double.tryParse('${stats['today_earnings'] ?? 0}') ?? 0.0;
@@ -87,14 +109,6 @@ class HomeController extends GetxController {
     HapticFeedback.mediumImpact();
     final wantOnline = !isOnline.value;
 
-    if (wantOnline && !allPreflightsPassed) {
-      AppConfig.showError(
-        title: 'Pre-flight Check Incomplete'.tr,
-        message: 'Ensure GPS, connection, and approved KYC documents before going online.'.tr,
-      );
-      return;
-    }
-
     if (_api.authToken == null || _api.authToken!.isEmpty) {
       AppConfig.showError(
         title: 'Login Required'.tr,
@@ -103,18 +117,330 @@ class HomeController extends GetxController {
       return;
     }
 
+    if (wantOnline &&
+        hasCheckedSubscription.value &&
+        !hasActiveSubscription.value) {
+      AppConfig.showSubscriptionAlert(
+        isExpired: subscriptionStatus.value == 'expired',
+        onRechargeTap: openSubscriptionPage,
+      );
+      openSubscriptionPage();
+      return;
+    }
+
+    if (wantOnline && Get.context != null) {
+      final passed = await _showPreFlightCheckDialog();
+      if (!passed) return;
+    } else if (wantOnline && !allPreflightsPassed) {
+      AppConfig.showError(
+        title: 'Pre-flight Check Incomplete'.tr,
+        message:
+            'Ensure GPS, connection, and approved KYC documents before going online.'
+                .tr,
+      );
+      return;
+    }
+
+    await _executeToggleDuty(wantOnline);
+  }
+
+  Future<bool> _runLivePreflightChecks() async {
+    isCheckingPreflight.value = true;
+    networkSpeedLabel.value = 'Testing...'.tr;
+
+    final sw = Stopwatch()..start();
+    try {
+      final res = await _api.client
+          .get(Uri.parse('${_api.baseUrl}/app/api/vehicles/list'))
+          .timeout(const Duration(seconds: 6));
+      sw.stop();
+      final ms = sw.elapsedMilliseconds;
+      if (res.statusCode >= 200 && res.statusCode < 500) {
+        isNetworkConnected.value = true;
+        final quality = ms < 350
+            ? 'Fast'.tr
+            : ms < 900
+                ? 'Good'.tr
+                : 'Slow'.tr;
+        networkSpeedLabel.value = '$quality (${ms}ms)';
+      } else {
+        isNetworkConnected.value = false;
+        networkSpeedLabel.value = 'Unreachable'.tr;
+      }
+    } catch (_) {
+      sw.stop();
+      isNetworkConnected.value = false;
+      networkSpeedLabel.value = 'Offline'.tr;
+    } finally {
+      isCheckingPreflight.value = false;
+    }
+
+    return allPreflightsPassed;
+  }
+
+  Future<bool> _showPreFlightCheckDialog() async {
+    final completer = Completer<bool>();
+    bool closed = false;
+
+    void finish(bool result) {
+      if (closed) return;
+      closed = true;
+      if (Get.isDialogOpen ?? false) {
+        Get.back();
+      }
+      completer.complete(result);
+    }
+
+    Future<void> startChecks() async {
+      final ok = await _runLivePreflightChecks();
+      if (ok && !closed) {
+        await Future.delayed(const Duration(milliseconds: 450));
+        finish(true);
+      }
+    }
+
+    Get.dialog(
+      PopScope(
+        canPop: false,
+        child: Dialog(
+          backgroundColor: AppColors.softWhite,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22.r),
+            side: BorderSide(color: AppColors.warmBeige, width: 1.w),
+          ),
+          child: Padding(
+            padding: EdgeInsets.all(20.r),
+            child: Obx(() {
+              final checking = isCheckingPreflight.value;
+              final allOk = allPreflightsPassed && !checking;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 40.r,
+                        height: 40.r,
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryLight,
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                        child: Center(
+                          child: Icon(
+                            Iconsax.shield_tick,
+                            size: 20.sp,
+                            color: AppColors.deepForestGreen,
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 12.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Pre-Duty Check'.tr,
+                              style: AppTypography.headingLarge.copyWith(
+                                fontSize: 16.sp,
+                                color: AppColors.nearBlack,
+                              ),
+                            ),
+                            Text(
+                              checking
+                                  ? 'Verifying GPS & network speed...'.tr
+                                  : allOk
+                                      ? 'All checks passed! Going online...'.tr
+                                      : 'Resolve issues below to go online.'.tr,
+                              style: TextStyle(
+                                fontSize: 11.sp,
+                                color: AppColors.softSlate,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 16.h),
+                  _buildCheckRow(
+                    icon: Iconsax.gps,
+                    title: 'GPS Location'.tr,
+                    statusText: isGpsEnabled.value ? 'Enabled'.tr : 'Disabled'.tr,
+                    ok: isGpsEnabled.value,
+                  ),
+                  SizedBox(height: 10.h),
+                  _buildCheckRow(
+                    icon: Iconsax.wifi,
+                    title: 'Network Speed'.tr,
+                    statusText: networkSpeedLabel.value,
+                    ok: isNetworkConnected.value,
+                    loading: checking,
+                  ),
+                  SizedBox(height: 10.h),
+                  _buildCheckRow(
+                    icon: Iconsax.document_text,
+                    title: 'KYC Documents'.tr,
+                    statusText:
+                        isDocumentsValid.value ? 'Verified'.tr : 'Pending'.tr,
+                    ok: isDocumentsValid.value,
+                  ),
+                  SizedBox(height: 18.h),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => finish(false),
+                          style: OutlinedButton.styleFrom(
+                            padding: EdgeInsets.symmetric(vertical: 11.h),
+                            side: BorderSide(color: AppColors.warmBeige),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12.r),
+                            ),
+                          ),
+                          child: Text(
+                            'Cancel'.tr,
+                            style: TextStyle(
+                              fontSize: 12.5.sp,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.nearBlack,
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (!checking && !allOk) ...[
+                        SizedBox(width: 10.w),
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: startChecks,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.deepForestGreen,
+                              padding: EdgeInsets.symmetric(vertical: 11.h),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                            ),
+                            child: Text(
+                              'Retry'.tr,
+                              style: TextStyle(
+                                fontSize: 12.5.sp,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              );
+            }),
+          ),
+        ),
+      ),
+      barrierDismissible: false,
+    );
+
+    startChecks();
+    return completer.future;
+  }
+
+  Widget _buildCheckRow({
+    required IconData icon,
+    required String title,
+    required String statusText,
+    required bool ok,
+    bool loading = false,
+  }) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceWarm,
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(
+          color: loading
+              ? AppColors.warmBeige
+              : ok
+                  ? AppColors.freshGreen.withValues(alpha: 0.35)
+                  : AppColors.error.withValues(alpha: 0.4),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 17.sp, color: AppColors.deepForestGreen),
+          SizedBox(width: 10.w),
+          Expanded(
+            child: Text(
+              title,
+              style: TextStyle(
+                fontSize: 12.5.sp,
+                fontWeight: FontWeight.w700,
+                color: AppColors.nearBlack,
+              ),
+            ),
+          ),
+          Text(
+            statusText,
+            style: TextStyle(
+              fontSize: 11.sp,
+              fontWeight: FontWeight.w700,
+              color: loading
+                  ? AppColors.softSlate
+                  : ok
+                      ? AppColors.deepForestGreen
+                      : AppColors.error,
+            ),
+          ),
+          SizedBox(width: 6.w),
+          if (loading)
+            SizedBox(
+              width: 14.r,
+              height: 14.r,
+              child: const CircularProgressIndicator(
+                strokeWidth: 2,
+                color: AppColors.deepForestGreen,
+              ),
+            )
+          else
+            Icon(
+              ok ? Icons.check_circle_rounded : Icons.cancel_rounded,
+              size: 16.sp,
+              color: ok ? AppColors.freshGreen : AppColors.error,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _executeToggleDuty(bool wantOnline) async {
     isTogglingDuty.value = true;
     try {
       final res = await _api.toggleDuty(wantOnline);
       if (!res.success) {
+        if (res.data?['subscription_required'] == true ||
+            res.statusCode == 403 &&
+                res.message.toLowerCase().contains('subscription')) {
+          hasActiveSubscription.value = false;
+          hasCheckedSubscription.value = true;
+          isOnline.value = false;
+          subscriptionStatus.value =
+              (res.data?['subscription_status'] ?? 'expired').toString();
+          AppConfig.showSubscriptionAlert(
+            isExpired: subscriptionStatus.value == 'expired',
+            message: res.message,
+            onRechargeTap: openSubscriptionPage,
+          );
+          openSubscriptionPage();
+          return;
+        }
         AppConfig.showError(title: 'Duty Update Failed'.tr, message: res.message);
         return;
       }
 
       isOnline.value = res.data?['is_online'] == true;
       if (res.data?.containsKey('has_active_subscription') == true) {
-        hasActiveSubscription.value =
-            res.data?['has_active_subscription'] == true;
+        _applySubscriptionPayload(res.data!);
       }
 
       if (isOnline.value) {
@@ -135,6 +461,61 @@ class HomeController extends GetxController {
     } finally {
       isTogglingDuty.value = false;
     }
+  }
+
+  void _applySubscriptionPayload(Map<String, dynamic> data) {
+    final activeSub = data['active_subscription'];
+    final hasSub =
+        data['has_active_subscription'] == true || activeSub != null;
+
+    hasCheckedSubscription.value = true;
+    hasActiveSubscription.value = hasSub;
+    subscriptionStatus.value = (data['subscription_status'] ??
+            (hasSub
+                ? 'active'
+                : (data['last_subscription'] != null ? 'expired' : 'none')))
+        .toString();
+
+    if (hasSub) {
+      if (activeSub is Map<String, dynamic>) {
+        activeSubscriptionExpiry.value =
+            (activeSub['expires_at'] ?? '').toString();
+        remainingSubscriptionDays.value =
+            int.tryParse('${activeSub['remaining_days'] ?? 0}') ?? 0;
+      }
+      _hasShownSubscriptionAlert = false;
+    } else {
+      activeSubscriptionExpiry.value = '';
+      remainingSubscriptionDays.value = 0;
+      isOnline.value = false;
+      if (!_hasShownSubscriptionAlert) {
+        _hasShownSubscriptionAlert = true;
+        AppConfig.showSubscriptionAlert(
+          isExpired: subscriptionStatus.value == 'expired',
+          onRechargeTap: openSubscriptionPage,
+        );
+      }
+    }
+  }
+
+  void openSubscriptionPage() {
+    Get.toNamed(Routes.SUBSCRIPTION);
+  }
+
+  void openAcceptRideOrSubscription() {
+    HapticFeedback.mediumImpact();
+    if (_api.authToken != null &&
+        _api.authToken!.isNotEmpty &&
+        !hasActiveSubscription.value) {
+      AppConfig.showSubscriptionAlert(
+        isExpired: subscriptionStatus.value == 'expired',
+        message: 'Active subscription required to receive ride bookings.'.tr,
+        onRechargeTap: openSubscriptionPage,
+      );
+      openSubscriptionPage();
+      return;
+    }
+    Get.toNamed(Routes.ACCEPT_RIDE);
   }
 
   Future<void> goOfflineWithReason(String reason) async {

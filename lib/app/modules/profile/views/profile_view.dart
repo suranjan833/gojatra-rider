@@ -7,8 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/config/app_typography.dart';
 import '../../../data/config/appcolor.dart';
 import '../../../data/localization/app_localization.dart';
+import '../../../routes/app_pages.dart';
 import '../controllers/profile_controller.dart';
-import 'widgets/preferences_sheet_widget.dart';
 import 'widgets/profile_header_card_widget.dart';
 
 class ProfileView extends GetView<ProfileController> {
@@ -43,15 +43,19 @@ class ProfileView extends GetView<ProfileController> {
             children: [
               // Captain Profile & Vehicle Card
               const ProfileHeaderCardWidget(),
-              SizedBox(height: 16.h),
-
-              // Service Categories Allowed
-              const PreferencesSheetWidget(),
-              SizedBox(height: 16.h),
+              SizedBox(height: 14.h),
 
               // Account & Compliance List
               _buildSectionHeader('Compliance & Safety'.tr),
               _buildMenuCard([
+                _buildMenuItem(
+                  title: 'Captain Subscription Pass'.tr,
+                  subtitle: 'View active pass, history & recharge via Cashfree'.tr,
+                  icon: Iconsax.crown_1,
+                  iconColor: const Color(0xFFB45309),
+                  onTap: () => Get.toNamed(Routes.SUBSCRIPTION),
+                ),
+                const Divider(color: AppColors.stone, height: 1),
                 _buildMenuItem(
                   title: 'Documents & Verification'.tr,
                   subtitle: 'RC, Driving Licence, Commercial Insurance'.tr,
@@ -68,21 +72,11 @@ class ProfileView extends GetView<ProfileController> {
                   onTap: () => controller.openSafetyCentre(),
                 ),
               ]),
-              SizedBox(height: 16.h),
+              SizedBox(height: 12.h),
 
               // App Preferences
               _buildSectionHeader('Preferences'.tr),
               _buildMenuCard([
-                Obx(
-                  () => _buildMenuItem(
-                    title: 'Navigation App Preference'.tr,
-                    subtitle: controller.selectedNavigation.value,
-                    icon: Iconsax.map,
-                    iconColor: AppColors.deepForestGreen,
-                    onTap: () => _showNavigationDialog(context),
-                  ),
-                ),
-                const Divider(color: AppColors.stone, height: 1),
                 Obx(
                   () => _buildMenuItem(
                     title: 'App Language'.tr,
@@ -93,7 +87,7 @@ class ProfileView extends GetView<ProfileController> {
                   ),
                 ),
               ]),
-              SizedBox(height: 16.h),
+              SizedBox(height: 12.h),
 
               // Help & Legal
               _buildSectionHeader('Support & Legal'.tr),
@@ -118,7 +112,7 @@ class ProfileView extends GetView<ProfileController> {
                   },
                 ),
               ]),
-              SizedBox(height: 20.h),
+              SizedBox(height: 16.h),
 
               // Logout Button
               OutlinedButton.icon(
@@ -170,6 +164,13 @@ class ProfileView extends GetView<ProfileController> {
         color: AppColors.softWhite,
         borderRadius: BorderRadius.circular(16.r),
         border: Border.all(color: AppColors.warmBeige, width: 1.w),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 10.r,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Column(children: children),
     );
@@ -189,19 +190,19 @@ class ProfileView extends GetView<ProfileController> {
       },
       borderRadius: BorderRadius.circular(16.r),
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+        padding: EdgeInsets.symmetric(horizontal: 13.w, vertical: 10.h),
         child: Row(
           children: [
             Container(
-              width: 36.r,
-              height: 36.r,
+              width: 34.r,
+              height: 34.r,
               decoration: BoxDecoration(
                 color: iconColor.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(10.r),
               ),
-              child: Icon(icon, size: 18.sp, color: iconColor),
+              child: Icon(icon, size: 17.sp, color: iconColor),
             ),
-            SizedBox(width: 12.w),
+            SizedBox(width: 11.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -214,11 +215,13 @@ class ProfileView extends GetView<ProfileController> {
                       color: AppColors.nearBlack,
                     ),
                   ),
-                  SizedBox(height: 2.h),
+                  SizedBox(height: 1.h),
                   Text(
                     subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 11.sp,
+                      fontSize: 10.5.sp,
                       color: AppColors.softSlate,
                     ),
                   ),
@@ -228,23 +231,6 @@ class ProfileView extends GetView<ProfileController> {
             Icon(Icons.arrow_forward_ios_rounded, size: 13.sp, color: AppColors.textMuted),
           ],
         ),
-      ),
-    );
-  }
-
-  void _showNavigationDialog(BuildContext context) {
-    Get.dialog(
-      SimpleDialog(
-        title: Text('Choose Navigation App'.tr),
-        children: ['Google Maps', 'Apple Maps', 'Waze'].map((app) {
-          return SimpleDialogOption(
-            onPressed: () {
-              controller.setNavigationApp(app);
-              Get.back();
-            },
-            child: Text(app),
-          );
-        }).toList(),
       ),
     );
   }

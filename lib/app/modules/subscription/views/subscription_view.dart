@@ -1,0 +1,657 @@
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:get/get.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../data/config/app_typography.dart';
+import '../../../data/config/appcolor.dart';
+import '../controllers/subscription_controller.dart';
+import '../models/subscription_models.dart';
+
+class SubscriptionView extends GetView<SubscriptionController> {
+  const SubscriptionView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.warmIvory,
+      appBar: AppBar(
+        backgroundColor: AppColors.warmIvory,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded),
+          onPressed: () => Get.back(),
+        ),
+        title: Text(
+          'Captain Pass & Plans'.tr,
+          style: AppTypography.headingLarge.copyWith(
+            fontSize: 18.sp,
+            color: AppColors.nearBlack,
+          ),
+        ),
+      ),
+      body: SafeArea(
+        child: Obx(() {
+          if (controller.isLoading.value && controller.plans.isEmpty) {
+            return const Center(
+              child: CircularProgressIndicator(
+                color: AppColors.deepForestGreen,
+              ),
+            );
+          }
+
+          return Column(
+            children: [
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: controller.loadSubscriptionData,
+                  color: AppColors.deepForestGreen,
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 20.h),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildHeroStatusCard(),
+                        SizedBox(height: 18.h),
+                        _buildBenefitsStrip(),
+                        SizedBox(height: 18.h),
+                        _buildPlansSection(),
+                        if (controller.history.isNotEmpty) ...[
+                          SizedBox(height: 20.h),
+                          _buildHistorySection(),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              _buildCheckoutBar(),
+            ],
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _buildHeroStatusCard() {
+    final active = controller.activeSubscription.value;
+    final hasActive = active != null && active.isActive;
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(18.r),
+      decoration: BoxDecoration(
+        gradient: hasActive
+            ? AppColors.forestCharcoalGradient
+            : const LinearGradient(
+                colors: [Color(0xFF282D2A), Color(0xFF171A18)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+        borderRadius: BorderRadius.circular(22.r),
+        border: Border.all(
+          color: AppColors.champagneGold.withValues(alpha: hasActive ? 0.5 : 0.25),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.deepForestGreen.withValues(alpha: 0.2),
+            blurRadius: 18.r,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40.r,
+                height: 40.r,
+                decoration: BoxDecoration(
+                  color: AppColors.champagneGold.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: Center(
+                  child: Icon(
+                    hasActive ? Iconsax.crown_1 : Iconsax.lock_1,
+                    size: 20.sp,
+                    color: AppColors.champagneGold,
+                  ),
+                ),
+              ),
+              SizedBox(width: 12.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      hasActive
+                          ? 'ACTIVE CAPTAIN PASS'.tr
+                          : 'DUTY & BOOKINGS LOCKED'.tr,
+                      style: TextStyle(
+                        fontSize: 10.sp,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.1,
+                        color: AppColors.champagneGold,
+                      ),
+                    ),
+                    SizedBox(height: 2.h),
+                    Text(
+                      hasActive
+                          ? '${active.vehicleName} • ${active.planCode}'
+                          : (controller.history.isNotEmpty
+                              ? 'Your Subscription Expired'.tr
+                              : 'No Active Subscription'.tr),
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
+                decoration: BoxDecoration(
+                  color: hasActive
+                      ? AppColors.freshGreen.withValues(alpha: 0.22)
+                      : AppColors.error.withValues(alpha: 0.22),
+                  borderRadius: BorderRadius.circular(20.r),
+                ),
+                child: Text(
+                  hasActive ? 'ACTIVE'.tr : 'INACTIVE'.tr,
+                  style: TextStyle(
+                    fontSize: 10.sp,
+                    fontWeight: FontWeight.w800,
+                    color: hasActive
+                        ? const Color(0xFF86EFAC)
+                        : const Color(0xFFFCA5A5),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 14.h),
+          if (hasActive) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8.r),
+              child: LinearProgressIndicator(
+                value: active.progressFraction,
+                minHeight: 6.h,
+                backgroundColor: Colors.white.withValues(alpha: 0.14),
+                valueColor: const AlwaysStoppedAnimation<Color>(
+                  AppColors.champagneGold,
+                ),
+              ),
+            ),
+            SizedBox(height: 10.h),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '@days day(s) remaining'
+                      .trParams({'days': '${active.remainingDays}'}),
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+                Text(
+                  'Expires: ${active.expiresAt}',
+                  style: TextStyle(
+                    fontSize: 10.5.sp,
+                    color: AppColors.stone,
+                  ),
+                ),
+              ],
+            ),
+          ] else ...[
+            Text(
+              'Subscribe to a Captain pass below to unlock Duty ON and start receiving unlimited ride bookings.'
+                  .tr,
+              style: TextStyle(
+                fontSize: 12.sp,
+                color: const Color(0xFFD1D8D4),
+                height: 1.4,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBenefitsStrip() {
+    final items = [
+      (Iconsax.flash_1, 'Instant Duty ON'.tr),
+      (Iconsax.routing, 'Unlimited Rides'.tr),
+      (Iconsax.wallet_check, '0% Commission'.tr),
+    ];
+
+    return Row(
+      children: items.map((entry) {
+        return Expanded(
+          child: Container(
+            margin: EdgeInsets.symmetric(horizontal: 3.w),
+            padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 10.h),
+            decoration: BoxDecoration(
+              color: AppColors.softWhite,
+              borderRadius: BorderRadius.circular(14.r),
+              border: Border.all(color: AppColors.warmBeige, width: 1.w),
+            ),
+            child: Column(
+              children: [
+                Icon(
+                  entry.$1,
+                  size: 18.sp,
+                  color: AppColors.deepForestGreen,
+                ),
+                SizedBox(height: 5.h),
+                Text(
+                  entry.$2,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.5.sp,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.nearBlack,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildPlansSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                'Available Captain Plans'.tr,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.headingLarge.copyWith(
+                  fontSize: 15.5.sp,
+                  color: AppColors.nearBlack,
+                ),
+              ),
+            ),
+            if (controller.vehicleType.value.isNotEmpty) ...[
+              SizedBox(width: 8.w),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryLight,
+                  borderRadius: BorderRadius.circular(8.r),
+                ),
+                child: Text(
+                  controller.vehicleType.value.toUpperCase(),
+                  style: TextStyle(
+                    fontSize: 10.sp,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.deepForestGreen,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        SizedBox(height: 10.h),
+        if (controller.plans.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(20.r),
+            decoration: BoxDecoration(
+              color: AppColors.softWhite,
+              borderRadius: BorderRadius.circular(18.r),
+              border: Border.all(color: AppColors.warmBeige),
+            ),
+            child: Column(
+              children: [
+                Icon(Iconsax.ticket_expired,
+                    size: 32.sp, color: AppColors.softSlate),
+                SizedBox(height: 8.h),
+                Text(
+                  'No active plans available for your vehicle right now.'.tr,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12.5.sp,
+                    color: AppColors.softSlate,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          ...controller.plans.map((plan) => _buildPlanCard(plan)),
+      ],
+    );
+  }
+
+  Widget _buildPlanCard(SubscriptionPlanItem plan) {
+    final isSelected = controller.selectedPlan?.id == plan.id;
+
+    return GestureDetector(
+      onTap: () => controller.selectPlan(plan.id),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        width: double.infinity,
+        margin: EdgeInsets.only(bottom: 12.h),
+        padding: EdgeInsets.all(15.r),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFFF3F8F5) : AppColors.softWhite,
+          borderRadius: BorderRadius.circular(18.r),
+          border: Border.all(
+            color: isSelected
+                ? AppColors.deepForestGreen
+                : AppColors.warmBeige,
+            width: isSelected ? 1.8.w : 1.w,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isSelected ? 0.07 : 0.03),
+              blurRadius: 12.r,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 22.r,
+              height: 22.r,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: isSelected
+                    ? AppColors.deepForestGreen
+                    : Colors.transparent,
+                border: Border.all(
+                  color: isSelected
+                      ? AppColors.deepForestGreen
+                      : AppColors.softSlate,
+                  width: 1.6.w,
+                ),
+              ),
+              child: isSelected
+                  ? Icon(Icons.check_rounded, size: 14.sp, color: Colors.white)
+                  : null,
+            ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          plan.durationLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15.sp,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.nearBlack,
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 8.w),
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 7.w, vertical: 2.h),
+                        decoration: BoxDecoration(
+                          color: AppColors.champagneGold.withValues(alpha: 0.22),
+                          borderRadius: BorderRadius.circular(6.r),
+                        ),
+                        child: Text(
+                          plan.vehicleName,
+                          style: TextStyle(
+                            fontSize: 9.5.sp,
+                            fontWeight: FontWeight.w800,
+                            color: const Color(0xFF785A17),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 3.h),
+                  Text(
+                    '₹${plan.dailyCost.toStringAsFixed(0)}/day • Code: ${plan.planCode}',
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      color: AppColors.softSlate,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  if (plan.fromDate != null && plan.toDate != null) ...[
+                    SizedBox(height: 2.h),
+                    Text(
+                      'Valid: ${plan.fromDate} → ${plan.toDate}',
+                      style: TextStyle(
+                        fontSize: 10.sp,
+                        color: AppColors.deepForestGreen,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            SizedBox(width: 10.w),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '₹${plan.amount.toStringAsFixed(0)}',
+                  style: TextStyle(
+                    fontSize: 20.sp,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.deepForestGreen,
+                  ),
+                ),
+                Text(
+                  'incl. taxes'.tr,
+                  style: TextStyle(
+                    fontSize: 9.5.sp,
+                    color: AppColors.softSlate,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHistorySection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Past Passes'.tr,
+          style: AppTypography.headingLarge.copyWith(
+            fontSize: 14.5.sp,
+            color: AppColors.nearBlack,
+          ),
+        ),
+        SizedBox(height: 8.h),
+        ...controller.history.take(5).map((item) {
+          final isExpired = item.status == 'expired';
+          return Container(
+            width: double.infinity,
+            margin: EdgeInsets.only(bottom: 8.h),
+            padding: EdgeInsets.all(12.r),
+            decoration: BoxDecoration(
+              color: AppColors.softWhite,
+              borderRadius: BorderRadius.circular(14.r),
+              border: Border.all(color: AppColors.warmBeige),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  isExpired ? Iconsax.clock : Iconsax.close_circle,
+                  size: 18.sp,
+                  color: AppColors.softSlate,
+                ),
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${item.planCode} • ₹${item.amountPaid.toStringAsFixed(0)}',
+                        style: TextStyle(
+                          fontSize: 12.5.sp,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.nearBlack,
+                        ),
+                      ),
+                      Text(
+                        '${item.startsAt} → ${item.expiresAt}',
+                        style: TextStyle(
+                          fontSize: 10.sp,
+                          color: AppColors.softSlate,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 3.h),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceWarm,
+                    borderRadius: BorderRadius.circular(6.r),
+                  ),
+                  child: Text(
+                    item.status.toUpperCase(),
+                    style: TextStyle(
+                      fontSize: 9.5.sp,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.softSlate,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget _buildCheckoutBar() {
+    final plan = controller.selectedPlan;
+    final busy = controller.isProcessingPayment.value ||
+        controller.isVerifyingPayment.value;
+
+    return Container(
+      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 16.h),
+      decoration: BoxDecoration(
+        color: AppColors.softWhite,
+        border: Border(top: BorderSide(color: AppColors.warmBeige, width: 1.w)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 16.r,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          InkWell(
+            onTap: (plan == null || busy) ? null : controller.payWithCashfree,
+            borderRadius: BorderRadius.circular(18.r),
+            child: Container(
+              width: double.infinity,
+              height: 52.h,
+              decoration: BoxDecoration(
+                gradient: plan != null ? AppColors.primaryGradient : null,
+                color: plan != null ? null : AppColors.stone,
+                borderRadius: BorderRadius.circular(18.r),
+              ),
+              child: Center(
+                child: busy
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 18.r,
+                            height: 18.r,
+                            child: const CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          ),
+                          SizedBox(width: 10.w),
+                          Text(
+                            controller.isVerifyingPayment.value
+                                ? 'Verifying Payment...'.tr
+                                : 'Opening Cashfree...'.tr,
+                            style: AppTypography.primaryButton.copyWith(
+                              fontSize: 14.5.sp,
+                            ),
+                          ),
+                        ],
+                      )
+                    : Text(
+                        plan == null
+                            ? 'Select a Plan'.tr
+                            : (controller.isSubscribed
+                                ? 'Renew / Upgrade • ₹@amount via Cashfree'
+                                    .trParams({
+                                    'amount': plan.amount.toStringAsFixed(0),
+                                  })
+                                : 'Pay ₹@amount via Cashfree'.trParams({
+                                    'amount': plan.amount.toStringAsFixed(0),
+                                  })),
+                        style: AppTypography.primaryButton.copyWith(
+                          fontSize: 15.sp,
+                          color: plan != null ? Colors.white : AppColors.softSlate,
+                        ),
+                      ),
+              ),
+            ),
+          ),
+          SizedBox(height: 6.h),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Iconsax.shield_tick,
+                  size: 13.sp, color: AppColors.deepForestGreen),
+              SizedBox(width: 5.w),
+              Flexible(
+                child: Text(
+                  'UPI • Cards • NetBanking • Secured by Cashfree'.tr,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.sp,
+                    color: AppColors.softSlate,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

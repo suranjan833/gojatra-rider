@@ -459,6 +459,75 @@ class RiderApiService {
     });
   }
 
+  Future<ApiResult> getSubscriptionPlans({String? vehicleType}) async {
+    try {
+      final query = (vehicleType != null && vehicleType.isNotEmpty)
+          ? '?vehicle_type=$vehicleType'
+          : '';
+      final path = '/app/api/rider/subscriptions/plans$query';
+      final url = '$baseUrl$path';
+      _log('GET $url');
+      final res = await client
+          .get(Uri.parse(url), headers: _headers())
+          .timeout(const Duration(seconds: 15));
+      return _parseResponse(res, endpoint: path);
+    } catch (e) {
+      _log('GET ERROR /app/api/rider/subscriptions/plans -> $e');
+      return const ApiResult(
+        success: false,
+        statusCode: 0,
+        message: 'Network error: Unable to load subscription plans.',
+      );
+    }
+  }
+
+  Future<ApiResult> getMySubscription() async {
+    try {
+      const path = '/app/api/rider/subscriptions/my_subscription';
+      final url = '$baseUrl$path';
+      _log('GET $url');
+      final res = await client
+          .get(Uri.parse(url), headers: _headers())
+          .timeout(const Duration(seconds: 15));
+      return _parseResponse(res, endpoint: path);
+    } catch (e) {
+      _log('GET ERROR /app/api/rider/subscriptions/my_subscription -> $e');
+      return const ApiResult(
+        success: false,
+        statusCode: 0,
+        message: 'Network error: Unable to check subscription.',
+      );
+    }
+  }
+
+  Future<ApiResult> createCashfreeOrder({
+    required int planId,
+    String? fromDate,
+    String? toDate,
+  }) {
+    return _postJson('/app/api/rider/subscriptions/create_order', {
+      'plan_id': planId,
+      if (fromDate != null && fromDate.isNotEmpty) 'from_date': fromDate,
+      if (toDate != null && toDate.isNotEmpty) 'to_date': toDate,
+    });
+  }
+
+  Future<ApiResult> verifyCashfreePayment({required String orderId}) {
+    return _postJson('/app/api/rider/subscriptions/verify_payment', {
+      'order_id': orderId,
+    });
+  }
+
+  Future<ApiResult> subscribePlan({
+    required int planId,
+    String paymentMode = 'wallet',
+  }) {
+    return _postJson('/app/api/rider/subscriptions/subscribe', {
+      'plan_id': planId,
+      'payment_mode': paymentMode,
+    });
+  }
+
   Future<List<VehicleCategoryItem>> getVehicleCategories() async {
     final url = '$baseUrl/app/api/vehicles/list';
     _log('GET $url');

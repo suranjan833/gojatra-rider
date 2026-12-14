@@ -1,0 +1,232 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_cashfree_pg_sdk/api/cferrorresponse/cferrorresponse.dart';
+import 'package:flutter_cashfree_pg_sdk/api/cfpayment/cfwebcheckoutpayment.dart';
+import 'package:flutter_cashfree_pg_sdk/api/cfpaymentgateway/cfpaymentgatewayservice.dart';
+import 'package:flutter_cashfree_pg_sdk/api/cfsession/cfsession.dart';
+import 'package:flutter_cashfree_pg_sdk/utils/cfenums.dart';
+import 'package:flutter_cashfree_pg_sdk/utils/cfexceptions.dart';
+import 'package:get/get.dart';
+
+import '../../../data/config/app_config.dart';
+import '../../../data/services/rider_api_service.dart';
+import '../../home/controllers/home_controller.dart';
+import '../models/subscription_models.dart';
+
+class SubscriptionController extends GetxController {
+  final RiderApiService _api = RiderApiService.instance;
+  final CFPaymentGatewayService _cfService = CFPaymentGatewayService();
+
+  final isLoading = true.obs;
+  final isProcessingPayment = false.obs;
+  final isVerifyingPayment = false.obs;
+  final vehicleType = ''.obs;
+  final plans = <SubscriptionPlanItem>[].obs;
+  final history = <RiderSubscriptionRecord>[].obs;
+  final activeSubscription = Rxn<RiderSubscriptionRecord>();
+  final selectedPlanId = RxnInt();
+
+  SubscriptionPlanItem? get selectedPlan {
+    final id = selectedPlanId.value;
+    if (id == null) return plans.isNotEmpty ? plans.first : null;
+    return plans.firstWhereOrNull((p) => p.id == id) ??
+        (plans.isNotEmpty ? plans.first : null);
+  }
+
+  bool get isSubscribed => activeSubscription.value?.isActive == true;
+
+  @override
+  void onInit() {
+    super.onInit();
+    _initCashfreeCallbacks();
+    loadSubscriptionData();
+  }
+
+  void _initCashfreeCallbacks() {
+    try {
+      _cfService.setCallback(_onCashfreeVerify, _onCashfreeError);
+    } catch (_) {
+      // Ignore MissingPluginException in headless test environments
+    }
+  }
+
+  Future<void> loadSubscriptionData() async {
+    isLoading.value = true;
+    try {
+      final results = await Future.wait([
+        _api.getSubscriptionPlans(),
+        _api.getMySubscription(),
+      ]);
+
+      final plansRes = results[0];
+      final myRes = results[1];
+
+      if (plansRes.success && plansRes.data != null) {
+        vehicleType.value =
+            (plansRes.data!['rider_vehicle_type'] ?? '').toString();
+        final rawPlans = plansRes.data!['plans'];
+        if (rawPlans is List) {
+          final parsed = rawPlans
+              .whereType<Map<String, dynamic>>()
+              .map(SubscriptionPlanItem.fromJson)
+              .toList();
+          plans.assignAll(parsed);
+          if (parsed.isNotEmpty &&
+              (selectedPlanId.value == null ||
+                  !parsed.any((p) => p.id == selectedPlanId.value))) {
+            selectedPlanId.value = parsed.first.id;
+          }
+        }
+      }
+
+      if (myRes.success && myRes.data != null) {
+        final activeJson = myRes.data!['active_subscription'];
+        if (activeJson is Map<String, dynamic>) {
+          activeSubscription.value =
+              RiderSubscriptionRecord.fromJson(activeJson);
+        } else {
+          activeSubscription.value = null;
+        }
+
+        final rawHistory = myRes.data!['history'];
+        if (rawHistory is List) {
+          history.assignAll(
+            rawHistory
+                .whereType<Map<String, dynamic>>()
+                .map(RiderSubscriptionRecord.fromJson)
+                .toList(),
+          );
+        }
+        _syncHomeSubscriptionState();
+      }
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  void selectPlan(int planId) {
+    HapticFeedback.selectionClick();
+    selectedPlanId.value = planId;
+  }
+
+  Future<void> payWithCashfree() async {
+    final plan = selectedPlan;
+    if (plan == null) {
+      AppConfig.showWarning(
+        title: 'No Plan Selected'.tr,
+        message: 'Please select a subscription plan to continue.'.tr,
+      );
+      return;
+    }
+    if (isProcessingPayment.value || isVerifyingPayment.value) return;
+
+    HapticFeedback.mediumImpact();
+    isProcessingPayment.value = true;
+
+    try {
+      final orderRes = await _api.createCashfreeOrder(planId: plan.id);
+      if (!orderRes.success || orderRes.data == null) {
+        isProcessingPayment.value = false;
+        AppConfig.showError(
+          title: 'Payment Init Failed'.tr,
+          message: orderRes.message,
+        );
+        return;
+      }
+
+      final data = orderRes.data!;
+      final orderId = (data['order_id'] ?? '').toString();
+      final paymentSessionId = (data['payment_session_id'] ?? '').toString();
+      final envStr = (data['environment'] ?? 'SANDBOX').toString().toUpperCase();
+
+      if (orderId.isEmpty || paymentSessionId.isEmpty) {
+        isProcessingPayment.value = false;
+        AppConfig.showError(
+          title: 'Invalid Payment Session'.tr,
+          message: 'Server did not return a valid Cashfree session.'.tr,
+        );
+        return;
+      }
+
+      _initCashfreeCallbacks();
+
+      final cfEnv = envStr == 'PRODUCTION'
+          ? CFEnvironment.PRODUCTION
+          : CFEnvironment.SANDBOX;
+
+      final session = CFSessionBuilder()
+          .setEnvironment(cfEnv)
+          .setOrderId(orderId)
+          .setPaymentSessionId(paymentSessionId)
+          .build();
+
+      final webCheckout = CFWebCheckoutPaymentBuilder()
+          .setSession(session)
+          .build();
+
+      _cfService.doPayment(webCheckout);
+    } on CFException catch (e) {
+      isProcessingPayment.value = false;
+      AppConfig.showError(
+        title: 'Cashfree Error'.tr,
+        message: e.message,
+      );
+    } catch (e) {
+      isProcessingPayment.value = false;
+      AppConfig.showError(
+        title: 'Payment Error'.tr,
+        message: 'Could not launch Cashfree checkout.'.tr,
+      );
+    }
+  }
+
+  Future<void> _onCashfreeVerify(String orderId) async {
+    isProcessingPayment.value = false;
+    isVerifyingPayment.value = true;
+
+    try {
+      final verifyRes = await _api.verifyCashfreePayment(orderId: orderId);
+      if (!verifyRes.success) {
+        AppConfig.showError(
+          title: 'Verification Failed'.tr,
+          message: verifyRes.message,
+        );
+        return;
+      }
+
+      await loadSubscriptionData();
+      _syncHomeSubscriptionState();
+
+      AppConfig.showSuccess(
+        title: 'Subscription Activated!'.tr,
+        message: 'You can now go online and accept ride bookings.'.tr,
+      );
+    } finally {
+      isVerifyingPayment.value = false;
+    }
+  }
+
+  void _onCashfreeError(CFErrorResponse errorResponse, String orderId) {
+    isProcessingPayment.value = false;
+    isVerifyingPayment.value = false;
+    final msg = errorResponse.getMessage() ?? 'Payment was cancelled or failed.';
+    AppConfig.showError(
+      title: 'Payment Cancelled'.tr,
+      message: msg,
+    );
+  }
+
+  void _syncHomeSubscriptionState() {
+    if (Get.isRegistered<HomeController>()) {
+      final home = Get.find<HomeController>();
+      home.hasActiveSubscription.value = isSubscribed;
+      home.subscriptionStatus.value =
+          isSubscribed ? 'active' : (history.isNotEmpty ? 'expired' : 'none');
+      if (isSubscribed) {
+        home.activeSubscriptionExpiry.value =
+            activeSubscription.value?.expiresAt ?? '';
+        home.remainingSubscriptionDays.value =
+            activeSubscription.value?.remainingDays ?? 0;
+      }
+    }
+  }
+}

@@ -17,6 +17,8 @@ abstract class Routes {
   static const PROFILE = _Paths.PROFILE;
   static const KYC_DOCUMENTS = _Paths.KYC_DOCUMENTS;
   static const SAFETY_CENTRE = _Paths.SAFETY_CENTRE;
+  static const SUBSCRIPTION = _Paths.SUBSCRIPTION;
+  static const NOTIFICATIONS = _Paths.NOTIFICATIONS;
 }
 
 abstract class _Paths {
@@ -35,4 +37,6 @@ abstract class _Paths {
   static const PROFILE = '/profile';
   static const KYC_DOCUMENTS = '/kyc-documents';
   static const SAFETY_CENTRE = '/safety-centre';
+  static const SUBSCRIPTION = '/subscription';
+  static const NOTIFICATIONS = '/notifications';
 }

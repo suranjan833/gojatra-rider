@@ -61,6 +61,120 @@ class AppConfig {
     );
   }
 
+  /// Bank-style top alert snackbar for expired / missing captain subscription.
+  static void showSubscriptionAlert({
+    required bool isExpired,
+    String? message,
+    VoidCallback? onRechargeTap,
+  }) {
+    if (Get.context == null) return;
+
+    double horizontalMargin = 16;
+    double verticalMargin = 10;
+    double horizontalPadding = 14;
+    double verticalPadding = 12;
+    double radius = 16;
+
+    try {
+      horizontalMargin = 16.w;
+      verticalMargin = 10.h;
+      horizontalPadding = 14.w;
+      verticalPadding = 12.h;
+      radius = 16.r;
+    } catch (_) {}
+
+    final title = isExpired
+        ? 'Subscription Expired'.tr
+        : 'Subscription Required'.tr;
+    final body = message?.isNotEmpty == true
+        ? message!
+        : (isExpired
+            ? 'Your Captain pass has expired. Recharge to go online & receive bookings.'
+                .tr
+            : 'Activate a Captain subscription pass to go online & receive bookings.'
+                .tr);
+
+    Get.rawSnackbar(
+      snackPosition: SnackPosition.TOP,
+      margin: EdgeInsets.symmetric(
+        horizontal: horizontalMargin,
+        vertical: verticalMargin,
+      ),
+      padding: EdgeInsets.symmetric(
+        horizontal: horizontalPadding,
+        vertical: verticalPadding,
+      ),
+      backgroundColor: const Color(0xFF1A2420),
+      borderRadius: radius,
+      borderColor: AppColors.champagneGold.withValues(alpha: 0.45),
+      borderWidth: 1.2,
+      boxShadows: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.22),
+          blurRadius: 18,
+          offset: const Offset(0, 6),
+        ),
+      ],
+      icon: Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: (isExpired ? AppColors.error : AppColors.champagneGold)
+              .withValues(alpha: 0.18),
+          shape: BoxShape.circle,
+        ),
+        child: Center(
+          child: Icon(
+            isExpired ? Iconsax.warning_2 : Iconsax.crown_1,
+            size: 19,
+            color: isExpired ? const Color(0xFFFCA5A5) : AppColors.champagneGold,
+          ),
+        ),
+      ),
+      titleText: Text(
+        title,
+        style: AppTypography.locationTitle.copyWith(
+          color: Colors.white,
+          fontWeight: FontWeight.w800,
+          fontSize: 13.5,
+        ),
+      ),
+      messageText: Text(
+        body,
+        style: AppTypography.legalCopy.copyWith(
+          color: const Color(0xFFD6DDD9),
+          fontSize: 11.5,
+        ),
+      ),
+      mainButton: onRechargeTap == null
+          ? null
+          : TextButton(
+              onPressed: () {
+                if (Get.isSnackbarOpen) {
+                  Get.closeCurrentSnackbar();
+                }
+                onRechargeTap();
+              },
+              style: TextButton.styleFrom(
+                backgroundColor: AppColors.champagneGold,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: Text(
+                'Recharge'.tr,
+                style: const TextStyle(
+                  color: Color(0xFF14211B),
+                  fontWeight: FontWeight.w800,
+                  fontSize: 11.5,
+                ),
+              ),
+            ),
+      duration: const Duration(seconds: 5),
+    );
+  }
+
   static void _showCustomSnackbar({
     required String title,
     required String message,

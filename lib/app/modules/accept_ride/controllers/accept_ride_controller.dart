@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/config/appcolor.dart';
 import '../../../data/config/app_config.dart';
 import '../../../data/config/app_typography.dart';
+import '../../../data/services/rider_api_service.dart';
 import '../../../routes/app_pages.dart';
+import '../../home/controllers/home_controller.dart';
 import '../models/ride_request_model.dart';
 
 enum RideRequestStatus {
@@ -110,6 +112,21 @@ class AcceptRideController extends GetxController {
 
   Future<void> acceptRide() async {
     if (status.value != RideRequestStatus.incoming) return;
+
+    final api = RiderApiService.instance;
+    if (api.authToken != null &&
+        api.authToken!.isNotEmpty &&
+        Get.isRegistered<HomeController>() &&
+        !Get.find<HomeController>().hasActiveSubscription.value) {
+      AppConfig.showSubscriptionAlert(
+        isExpired:
+            Get.find<HomeController>().subscriptionStatus.value == 'expired',
+        message: 'Activate a Captain pass to accept ride bookings.'.tr,
+        onRechargeTap: () => Get.offNamed(Routes.SUBSCRIPTION),
+      );
+      Get.offNamed(Routes.SUBSCRIPTION);
+      return;
+    }
 
     _countdownTimer?.cancel();
     swipeProgress.value = 1.0;

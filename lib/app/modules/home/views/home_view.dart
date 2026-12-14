@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -26,7 +25,7 @@ class HomeView extends GetView<HomeController> {
         actions: [
           IconButton(
             icon: Icon(Iconsax.notification, size: 22.sp, color: AppColors.nearBlack),
-            onPressed: () {},
+            onPressed: () => Get.toNamed(Routes.NOTIFICATIONS),
           ),
         ],
       ),
@@ -82,12 +81,12 @@ class HomeView extends GetView<HomeController> {
                       borderRadius: BorderRadius.circular(10.r),
                     ),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        _buildPreflightItem('GPS'.tr, controller.isGpsEnabled.value),
-                        _buildPreflightItem('Network'.tr, controller.isNetworkConnected.value),
-                        _buildPreflightItem('Docs'.tr, controller.isDocumentsValid.value),
-                        _buildPreflightItem('Vehicle'.tr, controller.isVehicleSelected.value),
+                        Flexible(child: _buildPreflightItem('GPS'.tr, controller.isGpsEnabled.value)),
+                        Flexible(child: _buildPreflightItem('Network'.tr, controller.isNetworkConnected.value)),
+                        Flexible(child: _buildPreflightItem('Docs'.tr, controller.isDocumentsValid.value)),
+                        Flexible(child: _buildPreflightItem('Vehicle'.tr, controller.isVehicleSelected.value)),
                       ],
                     ),
                   );
@@ -98,19 +97,25 @@ class HomeView extends GetView<HomeController> {
                 final isOnline = controller.isOnline.value;
                 return Container(
                   width: double.infinity,
-                  padding: EdgeInsets.all(16.r),
+                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
                   decoration: BoxDecoration(
                     gradient: isOnline
                         ? AppColors.forestCharcoalGradient
                         : const LinearGradient(
-                            colors: [Color(0xFF333835), Color(0xFF222624)],
+                            colors: [Color(0xFF2B312E), Color(0xFF1B1F1D)],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
                     borderRadius: BorderRadius.circular(20.r),
+                    border: Border.all(
+                      color: isOnline
+                          ? AppColors.freshGreen.withValues(alpha: 0.35)
+                          : Colors.white.withValues(alpha: 0.08),
+                      width: 1.w,
+                    ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.12),
+                        color: Colors.black.withValues(alpha: 0.14),
                         blurRadius: 16.r,
                         offset: const Offset(0, 4),
                       ),
@@ -119,14 +124,23 @@ class HomeView extends GetView<HomeController> {
                   child: Row(
                     children: [
                       Container(
-                        width: 12.r,
-                        height: 12.r,
+                        width: 11.r,
+                        height: 11.r,
                         decoration: BoxDecoration(
                           color: isOnline ? AppColors.freshGreen : AppColors.softSlate,
                           shape: BoxShape.circle,
+                          boxShadow: isOnline
+                              ? [
+                                  BoxShadow(
+                                    color: AppColors.freshGreen.withValues(alpha: 0.55),
+                                    blurRadius: 8.r,
+                                    spreadRadius: 1.r,
+                                  ),
+                                ]
+                              : null,
                         ),
                       ),
-                      SizedBox(width: 10.w),
+                      SizedBox(width: 12.w),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -134,24 +148,29 @@ class HomeView extends GetView<HomeController> {
                             Text(
                               isOnline ? 'YOU ARE ONLINE'.tr : 'YOU ARE OFFLINE'.tr,
                               style: AppTypography.welcomeLabel.copyWith(
-                                color: isOnline ? AppColors.champagneGold : AppColors.textMuted,
-                                fontSize: 10.5.sp,
-                                letterSpacing: 1.1,
+                                color: isOnline
+                                    ? AppColors.champagneGold
+                                    : AppColors.textMuted,
+                                fontSize: 10.sp,
+                                letterSpacing: 1.2,
                               ),
                             ),
-                            SizedBox(height: 2.h),
+                            SizedBox(height: 3.h),
                             Text(
-                              isOnline ? 'Ready for Incoming Rides'.tr : 'Turn Online to Receive Rides'.tr,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              isOnline
+                                  ? 'Ready for Incoming Rides'.tr
+                                  : 'Go Online to Receive Rides'.tr,
+                              maxLines: 2,
                               style: AppTypography.headingLarge.copyWith(
                                 color: Colors.white,
-                                fontSize: 16.sp,
+                                fontSize: 14.5.sp,
+                                height: 1.2,
                               ),
                             ),
                           ],
                         ),
                       ),
+                      SizedBox(width: 8.w),
                       // Duty Switch
                       Switch(
                         value: isOnline,
@@ -164,6 +183,95 @@ class HomeView extends GetView<HomeController> {
                             : (_) => controller.toggleDuty(),
                       ),
                     ],
+                  ),
+                );
+              }),
+              // 1.5 Captain Subscription Status Strip
+              Obx(() {
+                final hasSub = controller.hasActiveSubscription.value;
+                final isExpired = controller.subscriptionStatus.value == 'expired';
+                final daysLeft = controller.remainingSubscriptionDays.value;
+                return GestureDetector(
+                  onTap: controller.openSubscriptionPage,
+                  child: Container(
+                    width: double.infinity,
+                    margin: EdgeInsets.only(top: 12.h),
+                    padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 11.h),
+                    decoration: BoxDecoration(
+                      color: hasSub
+                          ? AppColors.primaryLight
+                          : const Color(0xFFFEF3C7),
+                      borderRadius: BorderRadius.circular(14.r),
+                      border: Border.all(
+                        color: hasSub
+                            ? AppColors.deepForestGreen.withValues(alpha: 0.25)
+                            : AppColors.champagneGold.withValues(alpha: 0.7),
+                        width: 1.w,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          hasSub ? Iconsax.crown_1 : Iconsax.warning_2,
+                          size: 18.sp,
+                          color: hasSub
+                              ? AppColors.deepForestGreen
+                              : const Color(0xFFB45309),
+                        ),
+                        SizedBox(width: 10.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                hasSub
+                                    ? 'Captain Pass Active • @days day(s) left'
+                                        .trParams({'days': '$daysLeft'})
+                                    : (isExpired
+                                        ? 'Subscription Expired • Duty Locked'.tr
+                                        : 'No Active Pass • Duty Locked'.tr),
+                                style: TextStyle(
+                                  fontSize: 12.sp,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.nearBlack,
+                                ),
+                              ),
+                              Text(
+                                hasSub
+                                    ? 'Tap to view pass or renew early'.tr
+                                    : 'Tap to recharge via Cashfree & go online'.tr,
+                                style: TextStyle(
+                                  fontSize: 10.5.sp,
+                                  color: AppColors.softSlate,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 10.w,
+                            vertical: 5.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: hasSub
+                                ? AppColors.deepForestGreen
+                                : const Color(0xFF1A2420),
+                            borderRadius: BorderRadius.circular(9.r),
+                          ),
+                          child: Text(
+                            hasSub ? 'Pass'.tr : 'Recharge'.tr,
+                            style: TextStyle(
+                              fontSize: 10.5.sp,
+                              fontWeight: FontWeight.w800,
+                              color: hasSub
+                                  ? Colors.white
+                                  : AppColors.champagneGold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 );
               }),
@@ -346,58 +454,64 @@ class HomeView extends GetView<HomeController> {
                   ],
                 ),
               ),
-              SizedBox(height: 24.h),
-
-              // 4. Primary CTA to Open Accept Ride View
-              InkWell(
-                onTap: () {
-                  HapticFeedback.mediumImpact();
-                  Get.toNamed(Routes.ACCEPT_RIDE);
-                },
-                borderRadius: BorderRadius.circular(18.r),
-                child: Container(
-                  width: double.infinity,
-                  height: 54.h,
-                  decoration: BoxDecoration(
-                    gradient: AppColors.primaryGradient,
-                    borderRadius: BorderRadius.circular(18.r),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.deepForestGreen.withValues(alpha: 0.35),
-                        blurRadius: 16.r,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  child: Center(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16.w),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Iconsax.routing,
-                            size: 19.sp,
-                            color: Colors.white,
-                          ),
-                          SizedBox(width: 8.w),
-                          Flexible(
-                            child: Text(
-                              'Open Accept Ride View'.tr,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.primaryButton.copyWith(
-                                fontSize: 16.sp,
-                              ),
+              // 4. Primary CTA to Open Accept Ride View (shown only when there is an active/accepted ride)
+              Obx(() {
+                if (!controller.hasActiveRide.value) {
+                  return const SizedBox.shrink();
+                }
+                return Column(
+                  children: [
+                    SizedBox(height: 24.h),
+                    InkWell(
+                      onTap: controller.openAcceptRideOrSubscription,
+                      borderRadius: BorderRadius.circular(18.r),
+                      child: Container(
+                        width: double.infinity,
+                        height: 54.h,
+                        decoration: BoxDecoration(
+                          gradient: AppColors.primaryGradient,
+                          borderRadius: BorderRadius.circular(18.r),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.deepForestGreen
+                                  .withValues(alpha: 0.35),
+                              blurRadius: 16.r,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 16.w),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Iconsax.routing,
+                                  size: 19.sp,
+                                  color: Colors.white,
+                                ),
+                                SizedBox(width: 8.w),
+                                Flexible(
+                                  child: Text(
+                                    'Open Accept Ride View'.tr,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.primaryButton.copyWith(
+                                      fontSize: 16.sp,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                ),
-              ),
+                  ],
+                );
+              }),
               SizedBox(height: 16.h),
             ],
           ),
@@ -417,12 +531,16 @@ class HomeView extends GetView<HomeController> {
           color: isOk ? AppColors.freshGreen : AppColors.error,
         ),
         SizedBox(width: 4.w),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 11.sp,
-            fontWeight: FontWeight.w600,
-            color: AppColors.nearBlack,
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11.sp,
+              fontWeight: FontWeight.w600,
+              color: AppColors.nearBlack,
+            ),
           ),
         ),
       ],
