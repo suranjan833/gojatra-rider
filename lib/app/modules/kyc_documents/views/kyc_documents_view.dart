@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../data/config/app_typography.dart';
 import '../../../data/config/appcolor.dart';
+import '../../../data/models/document_compliance_model.dart';
 import '../controllers/kyc_documents_controller.dart';
 import 'widgets/document_item_card_widget.dart';
 import 'widgets/learning_module_card_widget.dart';
@@ -39,53 +40,81 @@ class KycDocumentsView extends GetView<KycDocumentsController> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Compliance Status Summary Card
-              Container(
-                width: double.infinity,
-                padding: EdgeInsets.all(16.r),
-                decoration: BoxDecoration(
-                  gradient: AppColors.forestCharcoalGradient,
-                  borderRadius: BorderRadius.circular(18.r),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 42.r,
-                      height: 42.r,
-                      decoration: BoxDecoration(
-                        color: AppColors.champagneGold.withValues(alpha: 0.2),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: Icon(Iconsax.shield_security, color: AppColors.champagneGold, size: 22.sp),
-                      ),
-                    ),
-                    SizedBox(width: 12.w),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Duty Eligible Status: Active'.tr,
-                            style: TextStyle(
-                              fontSize: 13.5.sp,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
+              Obx(() {
+                final kyc = controller.kycStatus.value;
+                final actionCount = controller.documentsList
+                    .where((d) => d.status == DocumentStatus.actionRequired)
+                    .length;
+                final pendingCount = controller.documentsList
+                    .where((d) => d.status == DocumentStatus.underReview)
+                    .length;
+
+                final statusTitle = kyc == 'approved'
+                    ? 'Duty Eligible Status: Active'.tr
+                    : kyc == 'rejected'
+                        ? 'Action Required: Re-upload Documents'.tr
+                        : 'KYC Status: Under Review'.tr;
+
+                final statusSubtitle = actionCount > 0
+                    ? '@count document(s) need attention. Add or re-upload to proceed.'
+                        .trParams({'count': '$actionCount'})
+                    : pendingCount > 0
+                        ? '@count document(s) pending admin verification.'
+                            .trParams({'count': '$pendingCount'})
+                        : 'All required documents are verified and up to date.'.tr;
+
+                return Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.all(16.r),
+                  decoration: BoxDecoration(
+                    gradient: AppColors.forestCharcoalGradient,
+                    borderRadius: BorderRadius.circular(18.r),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 42.r,
+                        height: 42.r,
+                        decoration: BoxDecoration(
+                          color: AppColors.champagneGold.withValues(alpha: 0.2),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Center(
+                          child: Icon(
+                            Iconsax.shield_security,
+                            color: AppColors.champagneGold,
+                            size: 22.sp,
                           ),
-                          SizedBox(height: 2.h),
-                          Text(
-                            '1 document expiring soon. Keep your credentials up to date to prevent duty lockout.'.tr,
-                            style: TextStyle(
-                              fontSize: 11.sp,
-                              color: AppColors.stone,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
+                      SizedBox(width: 12.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              statusTitle,
+                              style: TextStyle(
+                                fontSize: 13.5.sp,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                            SizedBox(height: 2.h),
+                            Text(
+                              statusSubtitle,
+                              style: TextStyle(
+                                fontSize: 11.sp,
+                                color: AppColors.stone,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
               SizedBox(height: 20.h),
 
               // Required Documents List
@@ -99,9 +128,38 @@ class KycDocumentsView extends GetView<KycDocumentsController> {
               SizedBox(height: 10.h),
               Obx(
                 () => Column(
-                  children: controller.documentsList
-                      .map((doc) => DocumentItemCardWidget(document: doc))
-                      .toList(),
+                  children: [
+                    ...controller.documentsList
+                        .map((doc) => DocumentItemCardWidget(document: doc)),
+                    if (controller.needsResubmission &&
+                        controller.allRequiredUploaded)
+                      Padding(
+                        padding: EdgeInsets.only(top: 6.h, bottom: 10.h),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: controller.isUploading.value
+                                ? null
+                                : controller.submitForReview,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.deepForestGreen,
+                              padding: EdgeInsets.symmetric(vertical: 14.h),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14.r),
+                              ),
+                            ),
+                            child: Text(
+                              'Submit Documents for Review'.tr,
+                              style: TextStyle(
+                                fontSize: 13.5.sp,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
               SizedBox(height: 18.h),

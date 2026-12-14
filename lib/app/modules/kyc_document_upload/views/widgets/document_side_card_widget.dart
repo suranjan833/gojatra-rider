@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/config/appcolor.dart';
+import '../../../../data/services/rider_api_service.dart';
 import '../../controllers/kyc_document_upload_controller.dart';
 
 class DocumentSideCardWidget extends GetView<KycDocumentUploadController> {
@@ -34,15 +35,24 @@ class DocumentSideCardWidget extends GetView<KycDocumentUploadController> {
 
       return Container(
         width: double.infinity,
-        margin: EdgeInsets.only(bottom: 12.h),
-        padding: EdgeInsets.all(14.r),
+        margin: EdgeInsets.only(bottom: 10.h),
+        padding: EdgeInsets.all(12.r),
         decoration: BoxDecoration(
           color: AppColors.softWhite,
-          borderRadius: BorderRadius.circular(18.r),
+          borderRadius: BorderRadius.circular(16.r),
           border: Border.all(
-            color: hasImage ? AppColors.deepForestGreen : AppColors.warmBeige,
-            width: hasImage ? 1.4.w : 1.w,
+            color: hasImage
+                ? AppColors.deepForestGreen.withValues(alpha: 0.45)
+                : AppColors.warmBeige,
+            width: 1.w,
           ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.035),
+              blurRadius: 10.r,
+              offset: const Offset(0, 3),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -111,12 +121,12 @@ class DocumentSideCardWidget extends GetView<KycDocumentUploadController> {
                   ),
               ],
             ),
-            SizedBox(height: 12.h),
+            SizedBox(height: 10.h),
             if (hasImage)
               _buildPreview(path, isFile)
             else
               _buildEmptyState(),
-            SizedBox(height: 12.h),
+            SizedBox(height: 10.h),
             Row(
               children: [
                 Expanded(
@@ -129,7 +139,7 @@ class DocumentSideCardWidget extends GetView<KycDocumentUploadController> {
                     ),
                   ),
                 ),
-                SizedBox(width: 10.w),
+                SizedBox(width: 8.w),
                 Expanded(
                   child: _buildPickButton(
                     icon: Iconsax.gallery,
@@ -140,52 +150,30 @@ class DocumentSideCardWidget extends GetView<KycDocumentUploadController> {
                     ),
                   ),
                 ),
-              ],
-            ),
-            if (hasImage) ...[
-              SizedBox(height: 8.h),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextButton.icon(
-                      onPressed: () => controller.previewSide(side),
-                      icon: Icon(
-                        Iconsax.eye,
-                        size: 15.sp,
-                        color: AppColors.deepForestGreen,
-                      ),
-                      label: Text(
-                        'Preview'.tr,
-                        style: TextStyle(
-                          fontSize: 11.5.sp,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.deepForestGreen,
-                        ),
-                      ),
-                    ),
-                  ),
+                if (hasImage) ...[
                   SizedBox(width: 8.w),
-                  Expanded(
-                    child: TextButton.icon(
-                      onPressed: () => controller.removeSide(side),
-                      icon: Icon(
-                        Iconsax.trash,
-                        size: 15.sp,
-                        color: AppColors.error,
+                  InkWell(
+                    onTap: () => controller.removeSide(side),
+                    borderRadius: BorderRadius.circular(10.r),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 10.w,
+                        vertical: 9.h,
                       ),
-                      label: Text(
-                        'Remove'.tr,
-                        style: TextStyle(
-                          fontSize: 11.5.sp,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.error,
-                        ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEE2E2),
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                      child: Icon(
+                        Iconsax.trash,
+                        size: 16.sp,
+                        color: AppColors.error,
                       ),
                     ),
                   ),
                 ],
-              ),
-            ],
+              ],
+            ),
           ],
         ),
       );
@@ -198,35 +186,35 @@ class DocumentSideCardWidget extends GetView<KycDocumentUploadController> {
       child: Stack(
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(14.r),
+            borderRadius: BorderRadius.circular(12.r),
             child: isFile
                 ? Image.file(
                     File(path),
                     width: double.infinity,
-                    height: 160.h,
+                    height: 108.h,
                     fit: BoxFit.cover,
                   )
                 : Image.network(
-                    path,
+                    RiderApiService.instance.resolveMediaUrl(path),
                     width: double.infinity,
-                    height: 160.h,
+                    height: 108.h,
                     fit: BoxFit.cover,
                     errorBuilder: (_, _, _) => _buildPreviewPlaceholder(),
                   ),
           ),
           Positioned(
-            top: 8.h,
+            bottom: 8.h,
             right: 8.w,
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.55),
+                color: Colors.black.withValues(alpha: 0.6),
                 borderRadius: BorderRadius.circular(8.r),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Iconsax.eye, size: 12.sp, color: Colors.white),
+                  Icon(Iconsax.eye, size: 11.sp, color: Colors.white),
                   SizedBox(width: 4.w),
                   Text(
                     'Tap to preview'.tr,
@@ -248,24 +236,24 @@ class DocumentSideCardWidget extends GetView<KycDocumentUploadController> {
   Widget _buildEmptyState() {
     return Container(
       width: double.infinity,
-      height: 120.h,
+      height: 76.h,
       decoration: BoxDecoration(
         color: AppColors.surfaceWarm,
-        borderRadius: BorderRadius.circular(14.r),
+        borderRadius: BorderRadius.circular(12.r),
         border: Border.all(
           color: AppColors.warmBeige,
           width: 1.w,
         ),
       ),
-      child: Column(
+      child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
             Iconsax.image,
-            size: 28.sp,
+            size: 22.sp,
             color: AppColors.deepForestGreen.withValues(alpha: 0.5),
           ),
-          SizedBox(height: 6.h),
+          SizedBox(width: 8.w),
           Text(
             'No @label image yet'.trParams({'label': label}),
             style: TextStyle(
@@ -282,10 +270,10 @@ class DocumentSideCardWidget extends GetView<KycDocumentUploadController> {
   Widget _buildPreviewPlaceholder() {
     return Container(
       width: double.infinity,
-      height: 160.h,
+      height: 108.h,
       color: AppColors.surfaceWarm,
       child: Center(
-        child: Icon(Iconsax.image, size: 32.sp, color: AppColors.softSlate),
+        child: Icon(Iconsax.image, size: 28.sp, color: AppColors.softSlate),
       ),
     );
   }
@@ -297,18 +285,21 @@ class DocumentSideCardWidget extends GetView<KycDocumentUploadController> {
   }) {
     return OutlinedButton.icon(
       style: OutlinedButton.styleFrom(
-        padding: EdgeInsets.symmetric(vertical: 10.h),
-        side: BorderSide(color: AppColors.deepForestGreen, width: 1.w),
+        padding: EdgeInsets.symmetric(vertical: 8.h),
+        side: BorderSide(
+          color: AppColors.deepForestGreen.withValues(alpha: 0.45),
+          width: 1.w,
+        ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12.r),
+          borderRadius: BorderRadius.circular(10.r),
         ),
       ),
       onPressed: onTap,
-      icon: Icon(icon, size: 16.sp, color: AppColors.deepForestGreen),
+      icon: Icon(icon, size: 15.sp, color: AppColors.deepForestGreen),
       label: Text(
         label,
         style: TextStyle(
-          fontSize: 12.sp,
+          fontSize: 11.5.sp,
           fontWeight: FontWeight.w700,
           color: AppColors.deepForestGreen,
         ),

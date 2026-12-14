@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/config/app_typography.dart';
 import '../data/config/appcolor.dart';
+import '../data/services/rider_api_service.dart';
 
 /// Full-screen, zoomable preview for a locally picked or server-hosted KYC image.
 class KycImageViewer extends StatelessWidget {
@@ -30,10 +31,10 @@ class KycImageViewer extends StatelessWidget {
     );
   }
 
-  bool get _isRemote =>
+  bool get _isRemoteUrl =>
       imagePath.startsWith('http://') || imagePath.startsWith('https://');
 
-  bool get _hasLocalFile => !_isRemote && File(imagePath).existsSync();
+  bool get _hasLocalFile => !_isRemoteUrl && File(imagePath).existsSync();
 
   @override
   Widget build(BuildContext context) {
@@ -98,15 +99,16 @@ class KycImageViewer extends StatelessWidget {
   }
 
   Widget _buildImage() {
-    if (_isRemote) {
+    if (_hasLocalFile) {
+      return Image.file(File(imagePath), fit: BoxFit.contain);
+    }
+    final resolved = RiderApiService.instance.resolveMediaUrl(imagePath);
+    if (resolved.isNotEmpty) {
       return Image.network(
-        imagePath,
+        resolved,
         fit: BoxFit.contain,
         errorBuilder: (_, _, _) => _placeholder(),
       );
-    }
-    if (_hasLocalFile) {
-      return Image.file(File(imagePath), fit: BoxFit.contain);
     }
     return _placeholder();
   }

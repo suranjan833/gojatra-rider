@@ -59,9 +59,22 @@ class RiderApiService {
   String baseUrl = 'https://api.gojatra.in';
   http.Client client = http.Client();
 
+  String resolveMediaUrl(String path) {
+    final trimmed = path.trim();
+    if (trimmed.isEmpty) return '';
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    final cleanBase = baseUrl.endsWith('/')
+        ? baseUrl.substring(0, baseUrl.length - 1)
+        : baseUrl;
+    final cleanPath = trimmed.startsWith('/') ? trimmed.substring(1) : trimmed;
+    return '$cleanBase/$cleanPath';
+  }
+
   String? authToken;
   Map<String, dynamic>? latestProgress;
-  bool _isRedirectingToSuspended = false;
+  bool _isRedirectingAccountState = false;
 
   Map<String, String> _headers({bool json = true}) {
     final headers = <String, String>{
@@ -97,7 +110,7 @@ class RiderApiService {
         final data = decoded['data'] is Map<String, dynamic>
             ? decoded['data'] as Map<String, dynamic>
             : null;
-        _handleSuspendedIfNeeded(
+        _handleAccountStateIfNeeded(
           statusCode: res.statusCode,
           message: msg,
           data: data,
@@ -120,54 +133,105 @@ class RiderApiService {
     );
   }
 
-  void _handleSuspendedIfNeeded({
+  void _handleAccountStateIfNeeded({
     required int statusCode,
     required String message,
     Map<String, dynamic>? data,
   }) {
+    final profileMap = data?['profile'] is Map<String, dynamic>
+        ? data!['profile'] as Map<String, dynamic>
+        : null;
+    final progressMap = data?['kyc_progress'] is Map<String, dynamic>
+        ? data!['kyc_progress'] as Map<String, dynamic>
+        : null;
+
+    final accountStatus = (data?['account_status'] ??
+            profileMap?['account_status'] ??
+            progressMap?['account_status'] ??
+            '')
+        .toString();
+    final kycStatus = (data?['kyc_status'] ??
+            profileMap?['kyc_status'] ??
+            progressMap?['kyc_status'] ??
+            '')
+        .toString();
+    final nextStep =
+        (data?['next_step'] ?? progressMap?['next_step'] ?? '').toString();
+
     final lowerMsg = message.toLowerCase();
     final isSuspendedMsg = statusCode == 403 &&
         (lowerMsg.contains('suspend') || lowerMsg.contains('blocked'));
-    final isSuspendedData = data != null &&
-        (data['account_status'] == 'suspended' ||
-            data['kyc_status'] == 'blocked' ||
-            data['next_step'] == 'blocked');
+    final isSuspendedData = accountStatus == 'suspended' ||
+        kycStatus == 'blocked' ||
+        nextStep == 'blocked';
 
-    if (!isSuspendedMsg && !isSuspendedData) {
-      if (data != null &&
-          data['kyc_status'] == 'approved' &&
-          data['account_status'] != 'suspended') {
-        _isRedirectingToSuspended = false;
-      }
+    if (isSuspendedMsg || isSuspendedData) {
+      latestProgress = <String, dynamic>{
+        ...?latestProgress,
+        ...?data,
+        ...?progressMap,
+        'kyc_status': 'blocked',
+        'next_step': 'blocked',
+        'account_status': 'suspended',
+        if ((data?['block_reason'] ??
+                    profileMap?['block_reason'] ??
+                    progressMap?['block_reason']) ==
+                null &&
+            message.isNotEmpty)
+          'block_reason': message,
+      };
+      _redirectOnce(Routes.ONBOARDING, excludedRoutes: const {
+        Routes.ONBOARDING,
+        Routes.SPLASH,
+        Routes.LOGIN,
+      });
       return;
     }
 
-    latestProgress = <String, dynamic>{
-      ...?latestProgress,
-      ...?data,
-      'kyc_status': 'blocked',
-      'next_step': 'blocked',
-      'account_status': 'suspended',
-      if ((data?['block_reason'] == null ||
-              data!['block_reason'].toString().isEmpty) &&
-          message.isNotEmpty)
-        'block_reason': message,
-    };
+    final needsKycFix = kycStatus == 'rejected' ||
+        nextStep == 'rejected' ||
+        kycStatus == 'incomplete' ||
+        nextStep == 'kyc_submission';
 
-    if (_isRedirectingToSuspended) return;
+    if (needsKycFix) {
+      final merged = progressMap ?? data;
+      if (merged != null) {
+        latestProgress = <String, dynamic>{...?latestProgress, ...merged};
+      }
+      _redirectOnce(Routes.KYC_SUBMISSION, allowedCurrentRoutes: const {
+        Routes.BOTTOM_NAV,
+        Routes.HOME,
+        Routes.PROFILE,
+        Routes.EARNINGS,
+        Routes.TRIPS,
+      });
+      return;
+    }
+
+    if (kycStatus == 'approved' && accountStatus != 'suspended') {
+      _isRedirectingAccountState = false;
+    }
+  }
+
+  void _redirectOnce(
+    String targetRoute, {
+    Set<String>? excludedRoutes,
+    Set<String>? allowedCurrentRoutes,
+  }) {
+    if (_isRedirectingAccountState) return;
     if (Get.key.currentState == null) return;
     final current = Get.currentRoute;
-    if (current == Routes.ONBOARDING ||
-        current == Routes.SPLASH ||
-        current == Routes.LOGIN) {
+    if (excludedRoutes != null && excludedRoutes.contains(current)) return;
+    if (allowedCurrentRoutes != null &&
+        !allowedCurrentRoutes.contains(current)) {
       return;
     }
 
-    _isRedirectingToSuspended = true;
+    _isRedirectingAccountState = true;
     Future.microtask(() {
-      _isRedirectingToSuspended = false;
-      if (Get.currentRoute != Routes.ONBOARDING) {
-        Get.offAllNamed(Routes.ONBOARDING);
+      _isRedirectingAccountState = false;
+      if (Get.currentRoute != targetRoute) {
+        Get.offAllNamed(targetRoute);
       }
     });
   }

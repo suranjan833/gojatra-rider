@@ -28,6 +28,10 @@ class DocumentComplianceItem {
   final DateTime? expiryDate;
   final DocumentStatus status;
   final String requiredActionNotice;
+  final bool isUploaded;
+  final String frontPath;
+  final String backPath;
+  final String filePath;
 
   const DocumentComplianceItem({
     required this.id,
@@ -37,11 +41,30 @@ class DocumentComplianceItem {
     this.expiryDate,
     required this.status,
     this.requiredActionNotice = '',
+    this.isUploaded = false,
+    this.frontPath = '',
+    this.backPath = '',
+    this.filePath = '',
   });
 
   int get daysUntilExpiry {
     if (expiryDate == null) return 999;
     return expiryDate!.difference(DateTime.now()).inDays;
+  }
+
+  static String _defaultTitle(String key) {
+    switch (key) {
+      case 'dl':
+        return 'Driving Licence';
+      case 'rc':
+        return 'Vehicle Registration (RC)';
+      case 'id_proof':
+        return 'Aadhaar / PAN Card';
+      case 'insurance':
+        return 'Vehicle Insurance';
+      default:
+        return key.toUpperCase();
+    }
   }
 
   factory DocumentComplianceItem.fromJson(
@@ -52,20 +75,24 @@ class DocumentComplianceItem {
     final uploaded = json['uploaded'] == true;
     final status = statusRaw == 'approved' || statusRaw == 'verified'
         ? DocumentStatus.verified
-        : statusRaw == 'rejected' || statusRaw == 'action_required'
+        : statusRaw == 'rejected' || statusRaw == 'action_required' || !uploaded
             ? DocumentStatus.actionRequired
-            : uploaded
-                ? DocumentStatus.underReview
-                : DocumentStatus.actionRequired;
+            : DocumentStatus.underReview;
 
     return DocumentComplianceItem(
       id: key,
-      title: (json['title'] ?? key.toUpperCase()).toString(),
+      title: (json['title'] ?? json['doc_label'] ?? _defaultTitle(key)).toString(),
       description: (json['description'] ?? 'KYC verification document').toString(),
       documentNumber: (json['doc_number'] ?? '-').toString(),
       expiryDate: DateTime.tryParse('${json['expiry_date'] ?? ''}'),
       status: status,
-      requiredActionNotice: (json['rejection_reason'] ?? '').toString(),
+      requiredActionNotice: (json['rejection_reason'] ??
+              (!uploaded ? 'Document missing. Please upload to complete KYC.' : ''))
+          .toString(),
+      isUploaded: uploaded,
+      frontPath: (json['front_path'] ?? '').toString(),
+      backPath: (json['back_path'] ?? '').toString(),
+      filePath: (json['file_path'] ?? '').toString(),
     );
   }
 }

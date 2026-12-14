@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/config/app_typography.dart';
 import '../../../../data/config/appcolor.dart';
+import '../../../../data/services/rider_api_service.dart';
 import '../../controllers/kyc_submission_controller.dart';
 
 class SelfieCaptureCardWidget extends GetView<KycSubmissionController> {
@@ -135,7 +136,8 @@ class SelfieCaptureCardWidget extends GetView<KycSubmissionController> {
                               fit: BoxFit.cover,
                             )
                           : Image.network(
-                              selfiePath,
+                              RiderApiService.instance
+                                  .resolveMediaUrl(selfiePath),
                               width: double.infinity,
                               height: 150.h,
                               fit: BoxFit.cover,

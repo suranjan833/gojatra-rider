@@ -3,10 +3,12 @@ import 'dart:io';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/data/config/appcolor.dart';
 import '../../../data/config/app_typography.dart';
+import '../../../data/services/rider_api_service.dart';
 import '../../../widgets/kyc_image_viewer.dart';
 import '../controllers/kyc_submission_controller.dart';
 import 'widgets/other_kyc_images_widget.dart';
@@ -112,6 +114,7 @@ class KycSubmissionView extends GetView<KycSubmissionController> {
                       return Obx(() {
                         final uploaded = doc.isUploaded.value;
                         final rejected = doc.isRejected.value;
+                        final approved = doc.isApproved.value;
                         final isUploading =
                             controller.uploadingDocId.value == doc.id;
                         final needsBothSides =
@@ -122,7 +125,7 @@ class KycSubmissionView extends GetView<KycSubmissionController> {
                           if (needsBothSides) {
                             controller.openDocumentUpload(doc.id);
                           } else {
-                            controller.uploadDocument(doc.id);
+                            _showSingleDocSourceSheet(context, doc);
                           }
                         }
 
@@ -233,11 +236,13 @@ class KycSubmissionView extends GetView<KycSubmissionController> {
                                               ? '...'
                                               : rejected
                                                   ? 'Re-upload'.tr
-                                                  : uploaded
-                                                      ? needsBothSides
-                                                          ? 'Update'.tr
-                                                          : 'Uploaded'.tr
-                                                      : 'Upload'.tr,
+                                                  : approved
+                                                      ? 'Verified'.tr
+                                                      : uploaded
+                                                          ? needsBothSides
+                                                              ? 'Update'.tr
+                                                              : 'Uploaded'.tr
+                                                          : 'Upload'.tr,
                                           style: TextStyle(
                                             fontSize: 11.5.sp,
                                             fontWeight: FontWeight.w700,
@@ -250,25 +255,35 @@ class KycSubmissionView extends GetView<KycSubmissionController> {
                                     ),
                                   ],
                                 ),
-                                if (needsBothSides && doc.hasBothSides) ...[
+                                if (needsBothSides &&
+                                    (doc.frontPath.value.isNotEmpty ||
+                                        doc.backPath.value.isNotEmpty)) ...[
                                   SizedBox(height: 10.h),
                                   Row(
                                     children: [
-                                      Expanded(
-                                        child: _buildSideThumb(
-                                          doc: doc,
-                                          side: 'front',
+                                      if (doc.frontPath.value.isNotEmpty)
+                                        Expanded(
+                                          child: _buildSideThumb(
+                                            doc: doc,
+                                            side: 'front',
+                                          ),
                                         ),
-                                      ),
-                                      SizedBox(width: 10.w),
-                                      Expanded(
-                                        child: _buildSideThumb(
-                                          doc: doc,
-                                          side: 'back',
+                                      if (doc.frontPath.value.isNotEmpty &&
+                                          doc.backPath.value.isNotEmpty)
+                                        SizedBox(width: 10.w),
+                                      if (doc.backPath.value.isNotEmpty)
+                                        Expanded(
+                                          child: _buildSideThumb(
+                                            doc: doc,
+                                            side: 'back',
+                                          ),
                                         ),
-                                      ),
                                     ],
                                   ),
+                                ] else if (!needsBothSides &&
+                                    doc.filePath.value.isNotEmpty) ...[
+                                  SizedBox(height: 10.h),
+                                  _buildSingleDocThumb(doc),
                                 ],
                               ],
                             ),
@@ -325,6 +340,98 @@ class KycSubmissionView extends GetView<KycSubmissionController> {
     );
   }
 
+  void _showSingleDocSourceSheet(
+    BuildContext context,
+    KycDocRequirement doc,
+  ) {
+    Get.bottomSheet(
+      Material(
+        color: AppColors.softWhite,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22.r)),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
+          child: SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  doc.title,
+                  style: AppTypography.headingLarge.copyWith(
+                    fontSize: 16.sp,
+                    color: AppColors.nearBlack,
+                  ),
+                ),
+                SizedBox(height: 12.h),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Iconsax.camera, color: AppColors.deepForestGreen),
+                  title: Text('Take Photo'.tr),
+                  onTap: () {
+                    Get.back();
+                    controller.uploadDocument(doc.id, source: ImageSource.camera);
+                  },
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Iconsax.gallery, color: AppColors.deepForestGreen),
+                  title: Text('Choose from Gallery'.tr),
+                  onTap: () {
+                    Get.back();
+                    controller.uploadDocument(doc.id, source: ImageSource.gallery);
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSingleDocThumb(KycDocRequirement doc) {
+    final path = doc.filePath.value;
+    final isFile =
+        path.isNotEmpty && !path.startsWith('http') && File(path).existsSync();
+    final imageUrl =
+        isFile ? path : RiderApiService.instance.resolveMediaUrl(path);
+
+    return InkWell(
+      onTap: () => KycImageViewer.show(
+        imagePath: path,
+        title: doc.title,
+      ),
+      borderRadius: BorderRadius.circular(10.r),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(10.r),
+        child: isFile
+            ? Image.file(
+                File(path),
+                width: double.infinity,
+                height: 78.h,
+                fit: BoxFit.cover,
+              )
+            : Image.network(
+                imageUrl,
+                width: double.infinity,
+                height: 78.h,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => Container(
+                  height: 78.h,
+                  color: AppColors.surfaceWarm,
+                  child: Center(
+                    child: Icon(
+                      Iconsax.image,
+                      size: 20.sp,
+                      color: AppColors.softSlate,
+                    ),
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+
   Widget _buildSideThumb({
     required KycDocRequirement doc,
     required String side,
@@ -332,6 +439,8 @@ class KycSubmissionView extends GetView<KycSubmissionController> {
     final path = side == 'front' ? doc.frontPath.value : doc.backPath.value;
     final isFile =
         path.isNotEmpty && !path.startsWith('http') && File(path).existsSync();
+    final imageUrl =
+        isFile ? path : RiderApiService.instance.resolveMediaUrl(path);
 
     return InkWell(
       onTap: () => KycImageViewer.show(
@@ -352,7 +461,7 @@ class KycSubmissionView extends GetView<KycSubmissionController> {
                     fit: BoxFit.cover,
                   )
                 : Image.network(
-                    path,
+                    imageUrl,
                     width: double.infinity,
                     height: 74.h,
                     fit: BoxFit.cover,

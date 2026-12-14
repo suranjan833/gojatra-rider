@@ -13,9 +13,11 @@ class KycDocRequirement {
   final String subtitle;
   final RxBool isUploaded;
   final RxBool isRejected;
+  final RxBool isApproved;
   final RxString rejectionReason;
   final RxString frontPath;
   final RxString backPath;
+  final RxString filePath;
 
   KycDocRequirement({
     required this.id,
@@ -23,14 +25,18 @@ class KycDocRequirement {
     required this.subtitle,
     bool uploaded = false,
     bool rejected = false,
+    bool approved = false,
     String reason = '',
     String frontPath = '',
     String backPath = '',
+    String filePath = '',
   })  : isUploaded = uploaded.obs,
         isRejected = rejected.obs,
+        isApproved = approved.obs,
         rejectionReason = reason.obs,
         frontPath = frontPath.obs,
-        backPath = backPath.obs;
+        backPath = backPath.obs,
+        filePath = filePath.obs;
 
   bool get hasBothSides => frontPath.value.isNotEmpty && backPath.value.isNotEmpty;
 }
@@ -112,9 +118,9 @@ class KycSubmissionController extends GetxController {
     isSelfieCaptured.value = progress['has_selfie'] == true;
     final selfieRemote =
         (progress['selfie_path'] ?? progress['selfie_url'] ?? '').toString();
-    if (isSelfieCaptured.value &&
-        selfiePath.value.isEmpty &&
-        selfieRemote.isNotEmpty) {
+    if (!isSelfieCaptured.value) {
+      selfiePath.value = '';
+    } else if (selfiePath.value.isEmpty && selfieRemote.isNotEmpty) {
       selfiePath.value = selfieRemote;
     }
 
@@ -128,15 +134,25 @@ class KycSubmissionController extends GetxController {
           final docReason = info['rejection_reason']?.toString() ?? '';
 
           doc.isRejected.value = status == 'rejected';
+          doc.isApproved.value = status == 'approved';
           doc.rejectionReason.value = docReason;
           doc.isUploaded.value = uploaded && status != 'rejected';
 
-          final front = (info['front_path'] ?? info['front_url'] ?? '')
-              .toString();
-          final back =
-              (info['back_path'] ?? info['back_url'] ?? '').toString();
-          if (front.isNotEmpty) doc.frontPath.value = front;
-          if (back.isNotEmpty) doc.backPath.value = back;
+          if (!uploaded) {
+            doc.frontPath.value = '';
+            doc.backPath.value = '';
+            doc.filePath.value = '';
+          } else {
+            final front = (info['front_path'] ?? info['front_url'] ?? '')
+                .toString();
+            final back =
+                (info['back_path'] ?? info['back_url'] ?? '').toString();
+            final single =
+                (info['file_path'] ?? info['file_url'] ?? '').toString();
+            if (front.isNotEmpty) doc.frontPath.value = front;
+            if (back.isNotEmpty) doc.backPath.value = back;
+            if (single.isNotEmpty) doc.filePath.value = single;
+          }
         }
       }
     }
@@ -244,15 +260,17 @@ class KycSubmissionController extends GetxController {
     doc.backPath.value = (result['back_path'] ?? '').toString();
     doc.isUploaded.value = true;
     doc.isRejected.value = false;
+    doc.isApproved.value = false;
     doc.rejectionReason.value = '';
   }
 
-  Future<void> uploadDocument(String docId) async {
+  Future<void> uploadDocument(String docId, {ImageSource? source}) async {
     HapticFeedback.selectionClick();
     final doc = requiredDocs.firstWhereOrNull((d) => d.id == docId);
     if (doc == null) return;
 
-    final path = await _pickImageSafely(ImageSource.gallery);
+    final pickedSource = source ?? ImageSource.gallery;
+    final path = await _pickImageSafely(pickedSource);
     if (path == null) return;
 
     uploadingDocId.value = docId;
@@ -269,8 +287,10 @@ class KycSubmissionController extends GetxController {
     }
 
     doc.isRejected.value = false;
+    doc.isApproved.value = false;
     doc.rejectionReason.value = '';
     doc.isUploaded.value = true;
+    doc.filePath.value = path;
     AppConfig.showSuccess(
       title: 'Document Attached'.tr,
       message: '@doc uploaded for KYC review.'.trParams({'doc': doc.title}),

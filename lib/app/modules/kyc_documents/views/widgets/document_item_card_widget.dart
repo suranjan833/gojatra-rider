@@ -1,6 +1,7 @@
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:gojatrarider/app/data/config/app_typography.dart';
@@ -156,25 +157,96 @@ class DocumentItemCardWidget extends GetView<KycDocumentsController> {
           SizedBox(height: 10.h),
           Align(
             alignment: Alignment.centerRight,
-            child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-                side: BorderSide(color: AppColors.deepForestGreen, width: 1.w),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
-              ),
-              onPressed: () => controller.simulateDocumentUpload(document.id),
-              icon: Icon(Iconsax.camera, size: 14.sp, color: AppColors.deepForestGreen),
-              label: Text(
-                'Update & Upload'.tr,
-                style: TextStyle(
-                  fontSize: 11.5.sp,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.deepForestGreen,
+            child: Obx(() {
+              final isActionNeeded =
+                  document.status == DocumentStatus.actionRequired;
+              final isBusy = controller.uploadingDocId.value == document.id;
+              final accent =
+                  isActionNeeded ? AppColors.error : AppColors.deepForestGreen;
+              final buttonLabel = isBusy
+                  ? 'Uploading...'.tr
+                  : isActionNeeded
+                      ? (document.isUploaded
+                          ? 'Re-upload Document'.tr
+                          : 'Add Document'.tr)
+                      : 'Update & Upload'.tr;
+
+              return OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                  side: BorderSide(color: accent, width: 1.w),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10.r),
+                  ),
                 ),
-              ),
-            ),
+                onPressed: isBusy
+                    ? null
+                    : () {
+                        if (document.id == 'dl' || document.id == 'rc') {
+                          controller.uploadDocument(document.id);
+                        } else {
+                          _showSourcePicker(document);
+                        }
+                      },
+                icon: Icon(Iconsax.camera, size: 14.sp, color: accent),
+                label: Text(
+                  buttonLabel,
+                  style: TextStyle(
+                    fontSize: 11.5.sp,
+                    fontWeight: FontWeight.w700,
+                    color: accent,
+                  ),
+                ),
+              );
+            }),
           ),
         ],
+      ),
+    );
+  }
+
+  void _showSourcePicker(DocumentComplianceItem doc) {
+    Get.bottomSheet(
+      Material(
+        color: AppColors.softWhite,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22.r)),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
+          child: SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  doc.title,
+                  style: AppTypography.headingLarge.copyWith(
+                    fontSize: 16.sp,
+                    color: AppColors.nearBlack,
+                  ),
+                ),
+                SizedBox(height: 12.h),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Iconsax.camera, color: AppColors.deepForestGreen),
+                  title: Text('Take Photo'.tr),
+                  onTap: () {
+                    Get.back();
+                    controller.uploadDocument(doc.id, source: ImageSource.camera);
+                  },
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Iconsax.gallery, color: AppColors.deepForestGreen),
+                  title: Text('Choose from Gallery'.tr),
+                  onTap: () {
+                    Get.back();
+                    controller.uploadDocument(doc.id, source: ImageSource.gallery);
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

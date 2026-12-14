@@ -35,24 +35,23 @@ class KycDocumentUploadView extends GetView<KycDocumentUploadController> {
           children: [
             Expanded(
               child: SingleChildScrollView(
-                padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 12.h),
+                padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 12.h),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _buildHeaderCard(),
-                    SizedBox(height: 16.h),
+                    SizedBox(height: 12.h),
 
                     DocumentSideCardWidget(
                       side: 'front',
                       label: 'Front Side'.tr,
-                      hint: 'Photo page with your details & validity'.tr,
+                      hint: 'Photo page with details & validity'.tr,
                     ),
                     DocumentSideCardWidget(
                       side: 'back',
                       label: 'Back Side'.tr,
                       hint: 'Address / vehicle details page'.tr,
                     ),
-                    SizedBox(height: 4.h),
 
                     _buildGuidelines(),
                   ],
@@ -69,30 +68,36 @@ class KycDocumentUploadView extends GetView<KycDocumentUploadController> {
   Widget _buildHeaderCard() {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(16.r),
+      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
       decoration: BoxDecoration(
         gradient: AppColors.forestCharcoalGradient,
-        borderRadius: BorderRadius.circular(18.r),
+        borderRadius: BorderRadius.circular(16.r),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.deepForestGreen.withValues(alpha: 0.16),
+            blurRadius: 12.r,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 44.r,
-            height: 44.r,
+            width: 38.r,
+            height: 38.r,
             decoration: BoxDecoration(
-              color: AppColors.champagneGold.withValues(alpha: 0.2),
-              shape: BoxShape.circle,
+              color: AppColors.champagneGold.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(11.r),
             ),
             child: Center(
               child: Icon(
                 Iconsax.document_text,
-                size: 22.sp,
+                size: 19.sp,
                 color: AppColors.champagneGold,
               ),
             ),
           ),
-          SizedBox(width: 12.w),
+          SizedBox(width: 11.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -100,41 +105,53 @@ class KycDocumentUploadView extends GetView<KycDocumentUploadController> {
                 Text(
                   controller.docTitle.tr,
                   style: TextStyle(
-                    fontSize: 16.sp,
+                    fontSize: 14.5.sp,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
                   ),
                 ),
-                SizedBox(height: 3.h),
+                SizedBox(height: 2.h),
                 Text(
                   controller.docSubtitle.isEmpty
-                      ? 'Upload clear photos of both sides of the document.'.tr
+                      ? 'Upload clear photos of both sides.'.tr
                       : controller.docSubtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11.5.sp,
+                    fontSize: 11.sp,
                     color: AppColors.stone,
-                  ),
-                ),
-                SizedBox(height: 8.h),
-                Container(
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-                  decoration: BoxDecoration(
-                    color: AppColors.champagneGold.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(6.r),
-                  ),
-                  child: Text(
-                    'Front & Back both required'.tr,
-                    style: TextStyle(
-                      fontSize: 10.sp,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.champagneGold,
-                    ),
                   ),
                 ),
               ],
             ),
           ),
+          SizedBox(width: 8.w),
+          Obx(() {
+            final count =
+                (controller.hasFront ? 1 : 0) + (controller.hasBack ? 1 : 0);
+            return Container(
+              padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 5.h),
+              decoration: BoxDecoration(
+                color: count == 2
+                    ? AppColors.freshGreen.withValues(alpha: 0.22)
+                    : AppColors.champagneGold.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(20.r),
+                border: Border.all(
+                  color: count == 2
+                      ? AppColors.freshGreen.withValues(alpha: 0.5)
+                      : AppColors.champagneGold.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Text(
+                '$count/2',
+                style: TextStyle(
+                  fontSize: 11.sp,
+                  fontWeight: FontWeight.w800,
+                  color: count == 2 ? Colors.white : AppColors.champagneGold,
+                ),
+              ),
+            );
+          }),
         ],
       ),
     );
@@ -143,63 +160,28 @@ class KycDocumentUploadView extends GetView<KycDocumentUploadController> {
   Widget _buildGuidelines() {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(12.r),
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
       decoration: BoxDecoration(
         color: AppColors.surfaceWarm,
-        borderRadius: BorderRadius.circular(14.r),
+        borderRadius: BorderRadius.circular(12.r),
         border: Border.all(color: AppColors.warmBeige, width: 1.w),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                Iconsax.info_circle,
-                size: 15.sp,
-                color: AppColors.deepForestGreen,
-              ),
-              SizedBox(width: 6.w),
-              Text(
-                'Photo guidelines'.tr,
-                style: TextStyle(
-                  fontSize: 12.sp,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.nearBlack,
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 6.h),
-          _bullet('All four corners visible, no glare, no blur.'.tr),
-          _bullet('Original document only — no photocopies or screenshots.'.tr),
-          _bullet('Ensure the expiry date is clearly readable.'.tr),
-        ],
-      ),
-    );
-  }
-
-  Widget _bullet(String text) {
-    return Padding(
-      padding: EdgeInsets.only(top: 3.h),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: EdgeInsets.only(top: 5.h),
-            child: Container(
-              width: 4.r,
-              height: 4.r,
-              decoration: const BoxDecoration(
-                color: AppColors.deepForestGreen,
-                shape: BoxShape.circle,
-              ),
+            padding: EdgeInsets.only(top: 1.h),
+            child: Icon(
+              Iconsax.shield_tick,
+              size: 15.sp,
+              color: AppColors.deepForestGreen,
             ),
           ),
-          SizedBox(width: 7.w),
+          SizedBox(width: 8.w),
           Expanded(
             child: Text(
-              text,
+              'Keep all 4 corners visible, no glare or blur. Original document only with readable expiry date.'
+                  .tr,
               style: TextStyle(
                 fontSize: 10.5.sp,
                 color: AppColors.softSlate,
