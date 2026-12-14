@@ -122,7 +122,7 @@ class OnboardingView extends GetView<OnboardingController> {
 
     if (controller.isBlocked) {
       return _MessageCard(
-        title: 'Blocked by admin'.tr,
+        title: 'Suspended by admin'.tr,
         message: controller.blockReason.value.isNotEmpty
             ? controller.blockReason.value
             : 'Please contact GO JATRA support to resolve this.'.tr,

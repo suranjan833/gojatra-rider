@@ -2,8 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 
+import '../../routes/app_pages.dart';
 import 'session_store.dart';
 
 class VehicleCategoryItem {
@@ -59,6 +61,7 @@ class RiderApiService {
 
   String? authToken;
   Map<String, dynamic>? latestProgress;
+  bool _isRedirectingToSuspended = false;
 
   Map<String, String> _headers({bool json = true}) {
     final headers = <String, String>{
@@ -94,6 +97,11 @@ class RiderApiService {
         final data = decoded['data'] is Map<String, dynamic>
             ? decoded['data'] as Map<String, dynamic>
             : null;
+        _handleSuspendedIfNeeded(
+          statusCode: res.statusCode,
+          message: msg,
+          data: data,
+        );
         return ApiResult(
           success: ok,
           statusCode: res.statusCode,
@@ -110,6 +118,58 @@ class RiderApiService {
       statusCode: res.statusCode,
       message: 'Unexpected server response (${res.statusCode}).',
     );
+  }
+
+  void _handleSuspendedIfNeeded({
+    required int statusCode,
+    required String message,
+    Map<String, dynamic>? data,
+  }) {
+    final lowerMsg = message.toLowerCase();
+    final isSuspendedMsg = statusCode == 403 &&
+        (lowerMsg.contains('suspend') || lowerMsg.contains('blocked'));
+    final isSuspendedData = data != null &&
+        (data['account_status'] == 'suspended' ||
+            data['kyc_status'] == 'blocked' ||
+            data['next_step'] == 'blocked');
+
+    if (!isSuspendedMsg && !isSuspendedData) {
+      if (data != null &&
+          data['kyc_status'] == 'approved' &&
+          data['account_status'] != 'suspended') {
+        _isRedirectingToSuspended = false;
+      }
+      return;
+    }
+
+    latestProgress = <String, dynamic>{
+      ...?latestProgress,
+      ...?data,
+      'kyc_status': 'blocked',
+      'next_step': 'blocked',
+      'account_status': 'suspended',
+      if ((data?['block_reason'] == null ||
+              data!['block_reason'].toString().isEmpty) &&
+          message.isNotEmpty)
+        'block_reason': message,
+    };
+
+    if (_isRedirectingToSuspended) return;
+    if (Get.key.currentState == null) return;
+    final current = Get.currentRoute;
+    if (current == Routes.ONBOARDING ||
+        current == Routes.SPLASH ||
+        current == Routes.LOGIN) {
+      return;
+    }
+
+    _isRedirectingToSuspended = true;
+    Future.microtask(() {
+      _isRedirectingToSuspended = false;
+      if (Get.currentRoute != Routes.ONBOARDING) {
+        Get.offAllNamed(Routes.ONBOARDING);
+      }
+    });
   }
 
   Future<ApiResult> _postJson(String path, Map<String, dynamic> body) async {

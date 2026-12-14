@@ -22,10 +22,7 @@ class KycSubmissionView extends GetView<KycSubmissionController> {
       appBar: AppBar(
         backgroundColor: AppColors.warmIvory,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          onPressed: () => Get.back(),
-        ),
+        automaticallyImplyLeading: false,
         title: Text(
           'KYC & Selfie Verification'.tr,
           style: AppTypography.headingLarge.copyWith(

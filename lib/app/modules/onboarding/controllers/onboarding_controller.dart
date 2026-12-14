@@ -32,7 +32,7 @@ class OnboardingController extends GetxController {
       case 'rejected':
         return 'REJECTED'.tr;
       case 'blocked':
-        return 'BLOCKED'.tr;
+        return 'SUSPENDED'.tr;
       case 'incomplete':
         return 'KYC INCOMPLETE'.tr;
       default:
@@ -47,7 +47,7 @@ class OnboardingController extends GetxController {
       case 'rejected':
         return 'Application rejected'.tr;
       case 'blocked':
-        return 'Account blocked'.tr;
+        return 'Account suspended'.tr;
       case 'incomplete':
         return 'KYC incomplete'.tr;
       default:
@@ -67,7 +67,7 @@ class OnboardingController extends GetxController {
       case 'blocked':
         return blockReason.value.isNotEmpty
             ? blockReason.value
-            : 'Your account is blocked by admin. Please contact GO JATRA support.'.tr;
+            : 'Your account is suspended by admin. Please contact GO JATRA support.'.tr;
       case 'incomplete':
         return 'Your KYC submission is not complete. Upload the remaining documents to continue.'.tr;
       default:
@@ -96,6 +96,7 @@ class OnboardingController extends GetxController {
       return;
     }
 
+    final wasBlocked = isBlocked;
     isLoading.value = true;
     final res = await _api.getKycStatus();
     isLoading.value = false;
@@ -109,6 +110,11 @@ class OnboardingController extends GetxController {
     }
 
     applyProgress(res.data);
+
+    if (wasBlocked && isApproved) {
+      Get.offAllNamed(Routes.BOTTOM_NAV);
+      return;
+    }
 
     if (!quiet && isApproved) {
       AppConfig.showSuccess(

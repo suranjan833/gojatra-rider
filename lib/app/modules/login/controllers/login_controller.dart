@@ -270,6 +270,18 @@ class LoginController extends GetxController {
       return;
     }
 
+    if (nextStep == 'blocked') {
+      final reason = progress['block_reason']?.toString() ??
+          'Your account has been suspended by admin. Please contact GO JATRA support.'
+              .tr;
+      AppConfig.showError(
+        title: 'Account Suspended'.tr,
+        message: reason,
+      );
+      Get.offAllNamed(Routes.ONBOARDING);
+      return;
+    }
+
     if (nextStep == 'pending_approval') {
       AppConfig.showInfo(
         title: 'Onboarding in Progress'.tr,

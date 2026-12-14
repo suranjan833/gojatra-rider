@@ -26,8 +26,8 @@ Future<void> main() async {
   final initialRoute = SessionStore.hasSession
       ? Routes.SPLASH
       : SessionStore.hasSelectedLanguage
-          ? Routes.LOGIN
-          : AppPages.INITIAL;
+      ? Routes.LOGIN
+      : AppPages.INITIAL;
 
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
@@ -57,8 +57,9 @@ Future<void> main() async {
                 : AppLocale.fallback,
           ),
           fallbackLocale: const Locale(AppLocale.fallback),
-          supportedLocales:
-              AppLocale.supported.map((code) => Locale(code)).toList(),
+          supportedLocales: AppLocale.supported
+              .map((code) => Locale(code))
+              .toList(),
           localizationsDelegates: const [
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
