@@ -528,6 +528,76 @@ class RiderApiService {
     });
   }
 
+  Future<ApiResult> getEarningsSummary({
+    String period = 'today',
+    int weekOffset = 0,
+  }) async {
+    try {
+      final path =
+          '/app/api/rider/earnings/summary?period=$period&week_offset=$weekOffset';
+      final url = '$baseUrl$path';
+      _log('GET $url');
+      final res = await client
+          .get(Uri.parse(url), headers: _headers())
+          .timeout(const Duration(seconds: 15));
+      return _parseResponse(res, endpoint: path);
+    } catch (e) {
+      _log('GET ERROR /app/api/rider/earnings/summary -> $e');
+      return const ApiResult(
+        success: false,
+        statusCode: 0,
+        message: 'Network error: Unable to load earnings summary.',
+      );
+    }
+  }
+
+  Future<ApiResult> getPayoutMethods() async {
+    try {
+      const path = '/app/api/rider/earnings/payout_methods';
+      final url = '$baseUrl$path';
+      _log('GET $url');
+      final res = await client
+          .get(Uri.parse(url), headers: _headers())
+          .timeout(const Duration(seconds: 15));
+      return _parseResponse(res, endpoint: path);
+    } catch (e) {
+      _log('GET ERROR /app/api/rider/earnings/payout_methods -> $e');
+      return const ApiResult(
+        success: false,
+        statusCode: 0,
+        message: 'Network error: Unable to load payout details.',
+      );
+    }
+  }
+
+  Future<ApiResult> savePayoutMethod({
+    String? accountHolderName,
+    String? bankName,
+    String? accountNumber,
+    String? ifscCode,
+    String? upiId,
+    String? preferredMode,
+  }) {
+    return _postJson('/app/api/rider/earnings/payout_methods', {
+      'account_holder_name': ?accountHolderName,
+      'bank_name': ?bankName,
+      'account_number': ?accountNumber,
+      'ifsc_code': ?ifscCode,
+      'upi_id': ?upiId,
+      'preferred_mode': ?preferredMode,
+    });
+  }
+
+  Future<ApiResult> requestWithdrawal({
+    required double amount,
+    required String payoutMode,
+  }) {
+    return _postJson('/app/api/rider/earnings/withdraw', {
+      'amount': amount,
+      'payout_mode': payoutMode,
+    });
+  }
+
   Future<List<VehicleCategoryItem>> getVehicleCategories() async {
     final url = '$baseUrl/app/api/vehicles/list';
     _log('GET $url');

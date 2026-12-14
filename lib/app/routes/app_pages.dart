@@ -23,6 +23,8 @@ import '../modules/onboarding/bindings/onboarding_binding.dart';
 import '../modules/onboarding/views/onboarding_view.dart';
 import '../modules/notifications/bindings/notifications_binding.dart';
 import '../modules/notifications/views/notifications_view.dart';
+import '../modules/withdrawal/bindings/withdrawal_binding.dart';
+import '../modules/withdrawal/views/withdrawal_view.dart';
 import '../modules/profile/bindings/profile_binding.dart';
 import '../modules/profile/views/profile_view.dart';
 import '../modules/safety_centre/bindings/safety_centre_binding.dart';
@@ -129,6 +131,12 @@ class AppPages {
       name: _Paths.NOTIFICATIONS,
       page: () => const NotificationsView(),
       binding: NotificationsBinding(),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage(
+      name: _Paths.WITHDRAWAL,
+      page: () => const WithdrawalView(),
+      binding: WithdrawalBinding(),
       transition: Transition.rightToLeft,
     ),
   ];

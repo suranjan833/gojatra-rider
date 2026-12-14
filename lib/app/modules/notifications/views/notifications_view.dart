@@ -47,73 +47,19 @@ class NotificationsView extends GetView<NotificationsController> {
         ],
       ),
       body: SafeArea(
-        child: Column(
-          children: [
-            _buildFilterBar(),
-            Expanded(
-              child: Obx(() {
-                final list = controller.filteredNotifications;
-                if (list.isEmpty) {
-                  return _buildEmptyState();
-                }
-                return ListView.separated(
-                  padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
-                  itemCount: list.length,
-                  separatorBuilder: (_, _) => SizedBox(height: 10.h),
-                  itemBuilder: (_, index) => _buildNotificationCard(list[index]),
-                );
-              }),
-            ),
-          ],
-        ),
+        child: Obx(() {
+          final list = controller.notifications;
+          if (list.isEmpty) {
+            return _buildEmptyState();
+          }
+          return ListView.separated(
+            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
+            itemCount: list.length,
+            separatorBuilder: (_, _) => SizedBox(height: 10.h),
+            itemBuilder: (_, index) => _buildNotificationCard(list[index]),
+          );
+        }),
       ),
-    );
-  }
-
-  Widget _buildFilterBar() {
-    const filters = ['All', 'Unread', 'Pass', 'KYC'];
-    return SizedBox(
-      height: 44.h,
-      child: Obx(() {
-        final active = controller.selectedFilter.value;
-        return ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
-          itemCount: filters.length,
-          separatorBuilder: (_, _) => SizedBox(width: 8.w),
-          itemBuilder: (_, index) {
-            final label = filters[index];
-            final isSelected = active == label;
-            return GestureDetector(
-              onTap: () => controller.setFilter(label),
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 14.w),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? AppColors.deepForestGreen
-                      : AppColors.softWhite,
-                  borderRadius: BorderRadius.circular(20.r),
-                  border: Border.all(
-                    color: isSelected
-                        ? AppColors.deepForestGreen
-                        : AppColors.warmBeige,
-                  ),
-                ),
-                child: Center(
-                  child: Text(
-                    label.tr,
-                    style: TextStyle(
-                      fontSize: 11.5.sp,
-                      fontWeight: FontWeight.w700,
-                      color: isSelected ? Colors.white : AppColors.nearBlack,
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
-        );
-      }),
     );
   }
 

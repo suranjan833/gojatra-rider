@@ -12,143 +12,175 @@ class EarningsMetricCardsWidget extends GetView<EarningsController> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        // Hero Balance Card
-        Container(
-          width: double.infinity,
-          padding: EdgeInsets.all(20.r),
-          decoration: BoxDecoration(
-            gradient: AppColors.forestCharcoalGradient,
-            borderRadius: BorderRadius.circular(22.r),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.16),
-                blurRadius: 18.r,
-                offset: const Offset(0, 6),
+    return Obx(() {
+      final rangeLabel = controller.dateRangeLabel.value;
+      return Column(
+        children: [
+          // Compact Hero Balance Card
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(16.r),
+            decoration: BoxDecoration(
+              gradient: AppColors.forestCharcoalGradient,
+              borderRadius: BorderRadius.circular(20.r),
+              border: Border.all(
+                color: AppColors.champagneGold.withValues(alpha: 0.25),
+                width: 1.w,
               ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Flexible(
-                    child: Text(
-                      'GROSS EARNINGS'.tr,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.welcomeLabel.copyWith(
-                        color: AppColors.champagneGold,
-                        fontSize: 11.sp,
-                        letterSpacing: 1.1,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.14),
+                  blurRadius: 16.r,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        'GROSS EARNINGS'.tr,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.welcomeLabel.copyWith(
+                          color: AppColors.champagneGold,
+                          fontSize: 10.5.sp,
+                          letterSpacing: 1.1,
+                        ),
                       ),
                     ),
-                  ),
-                  SizedBox(width: 8.w),
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-                    decoration: BoxDecoration(
-                      color: AppColors.champagneGold.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(6.r),
-                    ),
-                    child: Text(
-                      'Live Settlement'.tr,
-                      style: TextStyle(
-                        fontSize: 10.sp,
-                        color: AppColors.champagneGold,
-                        fontWeight: FontWeight.w700,
+                    SizedBox(width: 8.w),
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 8.w,
+                        vertical: 3.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.champagneGold.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(6.r),
+                      ),
+                      child: Text(
+                        rangeLabel.isNotEmpty
+                            ? rangeLabel
+                            : 'Live Settlement'.tr,
+                        style: TextStyle(
+                          fontSize: 9.5.sp,
+                          color: AppColors.champagneGold,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 8.h),
-              Obx(
-                () => Text(
+                  ],
+                ),
+                SizedBox(height: 6.h),
+                Text(
                   '₹${controller.grossEarnings.value.toStringAsFixed(2)}',
                   style: AppTypography.brandTitle.copyWith(
                     color: Colors.white,
-                    fontSize: 34.sp,
+                    fontSize: 28.sp,
                   ),
                 ),
-              ),
-              SizedBox(height: 16.h),
-              const Divider(color: Color(0xFF233B2E), height: 1),
-              SizedBox(height: 16.h),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: _buildSubStat(
-                      label: 'Trips'.tr,
-                      value: '${controller.completedTrips.value}',
-                      icon: Iconsax.car,
+                SizedBox(height: 12.h),
+                const Divider(color: Color(0xFF233B2E), height: 1),
+                SizedBox(height: 12.h),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildSubStat(
+                        label: 'Trips'.tr,
+                        value: '${controller.completedTrips.value}',
+                        icon: Iconsax.car,
+                      ),
                     ),
-                  ),
-                  Expanded(
-                    child: _buildSubStat(
-                      label: 'Online Hrs'.tr,
-                      value: '${controller.onlineHours.value}h',
-                      icon: Iconsax.clock,
+                    Expanded(
+                      child: _buildSubStat(
+                        label: 'Online Hrs'.tr,
+                        value: '${controller.onlineHours.value}h',
+                        icon: Iconsax.clock,
+                      ),
                     ),
-                  ),
-                  Expanded(
-                    child: _buildSubStat(
-                      label: 'Cash In Hand'.tr,
-                      value: '₹${controller.cashCollected.value.toInt()}',
-                      icon: Iconsax.money_tick,
+                    Expanded(
+                      child: _buildSubStat(
+                        label: 'Cash In Hand'.tr,
+                        value: '₹${controller.cashCollected.value.toInt()}',
+                        icon: Iconsax.money_tick,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
-        SizedBox(height: 16.h),
+          SizedBox(height: 12.h),
 
-        // Split Details (Cash vs Digital vs Incentive)
-        Container(
-          width: double.infinity,
-          padding: EdgeInsets.all(16.r),
-          decoration: BoxDecoration(
-            color: AppColors.softWhite,
-            borderRadius: BorderRadius.circular(18.r),
-            border: Border.all(color: AppColors.warmBeige, width: 1.w),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Earnings Breakdown'.tr,
-                style: AppTypography.headingLarge.copyWith(
-                  fontSize: 15.sp,
-                  color: AppColors.nearBlack,
+          // Compact Breakdown Card
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(14.r),
+            decoration: BoxDecoration(
+              color: AppColors.softWhite,
+              borderRadius: BorderRadius.circular(16.r),
+              border: Border.all(color: AppColors.warmBeige, width: 1.w),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Earnings Breakdown'.tr,
+                  style: AppTypography.headingLarge.copyWith(
+                    fontSize: 14.sp,
+                    color: AppColors.nearBlack,
+                  ),
                 ),
-              ),
-              SizedBox(height: 12.h),
-              _buildBreakdownRow('Digital Payments & UPI'.tr, controller.digitalEarnings.value, AppColors.deepForestGreen),
-              SizedBox(height: 8.h),
-              _buildBreakdownRow('Cash Collected by You'.tr, controller.cashCollected.value, const Color(0xFFD97706)),
-              SizedBox(height: 8.h),
-              _buildBreakdownRow('Incentive & Quests Bonus'.tr, controller.incentiveEarned.value, AppColors.champagneGold),
-              SizedBox(height: 8.h),
-              _buildBreakdownRow('Platform Service Fee'.tr, -controller.platformFeeTotal.value, AppColors.error),
-            ],
+                SizedBox(height: 10.h),
+                _buildBreakdownRow(
+                  'Digital Payments & UPI'.tr,
+                  controller.digitalEarnings.value,
+                  AppColors.deepForestGreen,
+                ),
+                SizedBox(height: 7.h),
+                _buildBreakdownRow(
+                  'Cash Collected by You'.tr,
+                  controller.cashCollected.value,
+                  const Color(0xFFD97706),
+                ),
+                SizedBox(height: 7.h),
+                _buildBreakdownRow(
+                  'Incentive & Quests Bonus'.tr,
+                  controller.incentiveEarned.value,
+                  AppColors.deepForestGreen,
+                ),
+                SizedBox(height: 7.h),
+                _buildBreakdownRow(
+                  'Platform Service Fee'.tr,
+                  controller.platformFeeTotal.value,
+                  controller.platformFeeTotal.value > 0
+                      ? AppColors.error
+                      : AppColors.softSlate,
+                  isDeduction: controller.platformFeeTotal.value > 0,
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
-    );
+        ],
+      );
+    });
   }
 
-  Widget _buildSubStat({required String label, required String value, required IconData icon}) {
+  Widget _buildSubStat({
+    required String label,
+    required String value,
+    required IconData icon,
+  }) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14.sp, color: AppColors.champagneGold),
-        SizedBox(width: 4.w),
+        Icon(icon, size: 13.5.sp, color: AppColors.champagneGold),
+        SizedBox(width: 5.w),
         Flexible(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -158,7 +190,7 @@ class EarningsMetricCardsWidget extends GetView<EarningsController> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 10.sp,
+                  fontSize: 9.5.sp,
                   color: AppColors.textMuted,
                 ),
               ),
@@ -167,7 +199,7 @@ class EarningsMetricCardsWidget extends GetView<EarningsController> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 13.sp,
+                  fontSize: 12.5.sp,
                   color: Colors.white,
                   fontWeight: FontWeight.w700,
                 ),
@@ -179,8 +211,17 @@ class EarningsMetricCardsWidget extends GetView<EarningsController> {
     );
   }
 
-  Widget _buildBreakdownRow(String title, double amount, Color amountColor) {
-    final isNegative = amount < 0;
+  Widget _buildBreakdownRow(
+    String title,
+    double amount,
+    Color amountColor, {
+    bool isDeduction = false,
+  }) {
+    final prefix = amount == 0
+        ? ''
+        : isDeduction
+            ? '-'
+            : '+';
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -190,15 +231,15 @@ class EarningsMetricCardsWidget extends GetView<EarningsController> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTypography.cardDetails.copyWith(
-              fontSize: 12.5.sp,
+              fontSize: 12.sp,
               color: AppColors.nearBlack,
             ),
           ),
         ),
         Text(
-          '${isNegative ? '-' : '+'}₹${amount.abs().toStringAsFixed(2)}',
+          '$prefix₹${amount.abs().toStringAsFixed(2)}',
           style: TextStyle(
-            fontSize: 13.sp,
+            fontSize: 12.5.sp,
             fontWeight: FontWeight.w700,
             color: amountColor,
           ),

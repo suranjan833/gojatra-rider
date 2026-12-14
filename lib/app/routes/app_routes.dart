@@ -19,6 +19,7 @@ abstract class Routes {
   static const SAFETY_CENTRE = _Paths.SAFETY_CENTRE;
   static const SUBSCRIPTION = _Paths.SUBSCRIPTION;
   static const NOTIFICATIONS = _Paths.NOTIFICATIONS;
+  static const WITHDRAWAL = _Paths.WITHDRAWAL;
 }
 
 abstract class _Paths {
@@ -39,4 +40,5 @@ abstract class _Paths {
   static const SAFETY_CENTRE = '/safety-centre';
   static const SUBSCRIPTION = '/subscription';
   static const NOTIFICATIONS = '/notifications';
+  static const WITHDRAWAL = '/withdrawal';
 }

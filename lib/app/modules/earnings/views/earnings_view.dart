@@ -31,72 +31,80 @@ class EarningsView extends GetView<EarningsController> {
         ),
         actions: [
           IconButton(
-            icon: Icon(Iconsax.document_download, color: AppColors.deepForestGreen, size: 22.sp),
-            onPressed: () {
-              HapticFeedback.selectionClick();
-              Get.snackbar(
-                'Statement Download'.tr,
-                'Your PDF weekly settlement statement has been saved.'.tr,
-                snackPosition: SnackPosition.TOP,
-              );
-            },
+            icon: Icon(
+              Iconsax.wallet_money,
+              color: AppColors.deepForestGreen,
+              size: 21.sp,
+            ),
+            tooltip: 'Withdraw'.tr,
+            onPressed: controller.openWithdrawalPage,
           ),
-          SizedBox(width: 8.w),
+          SizedBox(width: 6.w),
         ],
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.only(
-            left: 16.w,
-            right: 16.w,
-            top: 8.h,
-            bottom: 96.h, // 96dp bottom padding per features.md
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Timeframe Selector Chips
-              _buildTimeframeSelector(),
-              SizedBox(height: 16.h),
+        child: RefreshIndicator(
+          onRefresh: controller.fetchEarnings,
+          color: AppColors.deepForestGreen,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.only(
+              left: 16.w,
+              right: 16.w,
+              top: 6.h,
+              bottom: 96.h,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildTimeframeSelector(),
+                SizedBox(height: 12.h),
 
-              // Metrics & Breakdown
-              const EarningsMetricCardsWidget(),
-              SizedBox(height: 16.h),
+                const EarningsMetricCardsWidget(),
+                SizedBox(height: 12.h),
 
-              // Payout card
-              const PayoutSheetWidget(),
-              SizedBox(height: 20.h),
+                const PayoutSheetWidget(),
+                SizedBox(height: 16.h),
 
-              // Incentives & Quests
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Active Incentives & Quests'.tr,
-                    style: AppTypography.headingLarge.copyWith(
-                      fontSize: 15.sp,
-                      color: AppColors.nearBlack,
-                    ),
-                  ),
-                  Text(
-                    '3 Available'.tr,
-                    style: TextStyle(
-                      fontSize: 11.sp,
-                      color: AppColors.deepForestGreen,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 10.h),
-              Obx(
-                () => Column(
-                  children: controller.incentivesList
-                      .map((target) => IncentiveCardWidget(target: target))
-                      .toList(),
-                ),
-              ),
-            ],
+                Obx(() {
+                  final list = controller.incentivesList;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Active Incentives & Quests'.tr,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.headingLarge.copyWith(
+                                fontSize: 14.5.sp,
+                                color: AppColors.nearBlack,
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: 8.w),
+                          Text(
+                            '@count Available'.trParams({
+                              'count': '${list.length}',
+                            }),
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              color: AppColors.deepForestGreen,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 8.h),
+                      ...list.map((target) => IncentiveCardWidget(target: target)),
+                    ],
+                  );
+                }),
+              ],
+            ),
           ),
         ),
       ),
@@ -110,18 +118,34 @@ class EarningsView extends GetView<EarningsController> {
         scrollDirection: Axis.horizontal,
         child: Row(
           children: [
-            _buildChip('Today'.tr, EarningsTimeframe.today, selected == EarningsTimeframe.today),
+            _buildChip(
+              'Today'.tr,
+              EarningsTimeframe.today,
+              selected == EarningsTimeframe.today,
+            ),
             SizedBox(width: 8.w),
-            _buildChip('This Week'.tr, EarningsTimeframe.thisWeek, selected == EarningsTimeframe.thisWeek),
+            _buildChip(
+              'This Week'.tr,
+              EarningsTimeframe.thisWeek,
+              selected == EarningsTimeframe.thisWeek,
+            ),
             SizedBox(width: 8.w),
-            _buildChip('This Month'.tr, EarningsTimeframe.thisMonth, selected == EarningsTimeframe.thisMonth),
+            _buildChip(
+              'This Month'.tr,
+              EarningsTimeframe.thisMonth,
+              selected == EarningsTimeframe.thisMonth,
+            ),
           ],
         ),
       );
     });
   }
 
-  Widget _buildChip(String label, EarningsTimeframe timeframe, bool isSelected) {
+  Widget _buildChip(
+    String label,
+    EarningsTimeframe timeframe,
+    bool isSelected,
+  ) {
     return InkWell(
       onTap: () {
         HapticFeedback.selectionClick();
