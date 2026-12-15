@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/config/app_typography.dart';
 import '../../../data/config/appcolor.dart';
 import '../controllers/subscription_controller.dart';
+import 'widgets/slide_to_pay_widget.dart';
 import '../models/subscription_models.dart';
 
 class SubscriptionView extends GetView<SubscriptionController> {
@@ -555,10 +556,6 @@ class SubscriptionView extends GetView<SubscriptionController> {
   }
 
   Widget _buildCheckoutBar() {
-    final plan = controller.selectedPlan;
-    final busy = controller.isProcessingPayment.value ||
-        controller.isVerifyingPayment.value;
-
     return Container(
       padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 16.h),
       decoration: BoxDecoration(
@@ -575,61 +572,8 @@ class SubscriptionView extends GetView<SubscriptionController> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          InkWell(
-            onTap: (plan == null || busy) ? null : controller.payWithCashfree,
-            borderRadius: BorderRadius.circular(18.r),
-            child: Container(
-              width: double.infinity,
-              height: 52.h,
-              decoration: BoxDecoration(
-                gradient: plan != null ? AppColors.primaryGradient : null,
-                color: plan != null ? null : AppColors.stone,
-                borderRadius: BorderRadius.circular(18.r),
-              ),
-              child: Center(
-                child: busy
-                    ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(
-                            width: 18.r,
-                            height: 18.r,
-                            child: const CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          ),
-                          SizedBox(width: 10.w),
-                          Text(
-                            controller.isVerifyingPayment.value
-                                ? 'Verifying Payment...'.tr
-                                : 'Opening Cashfree...'.tr,
-                            style: AppTypography.primaryButton.copyWith(
-                              fontSize: 14.5.sp,
-                            ),
-                          ),
-                        ],
-                      )
-                    : Text(
-                        plan == null
-                            ? 'Select a Plan'.tr
-                            : (controller.isSubscribed
-                                ? 'Renew / Upgrade • ₹@amount via Cashfree'
-                                    .trParams({
-                                    'amount': plan.amount.toStringAsFixed(0),
-                                  })
-                                : 'Pay ₹@amount via Cashfree'.trParams({
-                                    'amount': plan.amount.toStringAsFixed(0),
-                                  })),
-                        style: AppTypography.primaryButton.copyWith(
-                          fontSize: 15.sp,
-                          color: plan != null ? Colors.white : AppColors.softSlate,
-                        ),
-                      ),
-              ),
-            ),
-          ),
-          SizedBox(height: 6.h),
+          const SlideToPayWidget(),
+          SizedBox(height: 8.h),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [

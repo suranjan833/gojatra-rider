@@ -19,8 +19,9 @@ class IncentiveTarget {
     this.isClaimed = false,
   });
 
-  double get progressPercent => (completedRides / targetRides).clamp(0.0, 1.0);
-  bool get isAchieved => completedRides >= targetRides;
+  double get progressPercent =>
+      targetRides <= 0 ? 0.0 : (completedRides / targetRides).clamp(0.0, 1.0);
+  bool get isAchieved => targetRides > 0 && completedRides >= targetRides;
 
   factory IncentiveTarget.fromJson(Map<String, dynamic> json) {
     return IncentiveTarget(

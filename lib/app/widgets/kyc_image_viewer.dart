@@ -10,7 +10,7 @@ import '../data/config/appcolor.dart';
 import '../data/services/rider_api_service.dart';
 
 /// Full-screen, zoomable preview for a locally picked or server-hosted KYC image.
-class KycImageViewer extends StatelessWidget {
+class KycImageViewer extends GetView {
   final String imagePath;
   final String? title;
 

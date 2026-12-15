@@ -5,8 +5,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../data/config/app_typography.dart';
 import '../../../data/config/appcolor.dart';
+import '../../../data/config/appimages.dart';
+import '../../../routes/app_pages.dart';
 import '../controllers/withdrawal_controller.dart';
-import '../models/withdrawal_models.dart';
+import 'widgets/withdrawal_account_form_widget.dart';
+import 'widgets/withdrawal_amount_history_widget.dart';
 
 class WithdrawalView extends GetView<WithdrawalController> {
   const WithdrawalView({super.key});
@@ -15,56 +18,161 @@ class WithdrawalView extends GetView<WithdrawalController> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.warmIvory,
-      appBar: AppBar(
-        backgroundColor: AppColors.warmIvory,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          onPressed: () => Get.back(),
-        ),
-        title: Text(
-          'Withdraw & Payout Accounts'.tr,
-          style: AppTypography.headingLarge.copyWith(
-            fontSize: 17.sp,
-            color: AppColors.nearBlack,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: Image.asset(
+              AppImages.homeBackground,
+              fit: BoxFit.cover,
+              alignment: Alignment.bottomCenter,
+              errorBuilder: (_, _, _) => Container(color: AppColors.warmIvory),
+            ),
           ),
-        ),
-      ),
-      body: SafeArea(
-        child: Obx(() {
-          if (controller.isLoading.value) {
-            return const Center(
-              child: CircularProgressIndicator(color: AppColors.deepForestGreen),
-            );
-          }
-
-          return RefreshIndicator(
-            onRefresh: controller.loadWithdrawalData,
-            color: AppColors.deepForestGreen,
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 28.h),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildBalanceHero(),
-                  SizedBox(height: 14.h),
-                  _buildLinkedMethodsSection(),
-                  if (controller.showEditForm.value) ...[
-                    SizedBox(height: 12.h),
-                    _buildAddEditAccountCard(),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    AppColors.warmIvory.withValues(alpha: 0.96),
+                    AppColors.warmIvory.withValues(alpha: 0.88),
+                    AppColors.warmIvory.withValues(alpha: 0.65),
+                    AppColors.warmIvory.withValues(alpha: 0.16),
                   ],
-                  SizedBox(height: 14.h),
-                  _buildWithdrawAmountCard(),
-                  if (controller.withdrawals.isNotEmpty) ...[
-                    SizedBox(height: 16.h),
-                    _buildHistorySection(),
-                  ],
-                ],
+                  stops: const [0.0, 0.42, 0.74, 1.0],
+                ),
               ),
             ),
-          );
-        }),
+          ),
+          SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildEditorialHeader(),
+                Expanded(
+                  child: Obx(() {
+                    if (controller.isLoading.value) {
+                      return const Center(
+                        child: CircularProgressIndicator(
+                          color: AppColors.deepForestGreen,
+                        ),
+                      );
+                    }
+
+                    return RefreshIndicator(
+                      onRefresh: controller.loadWithdrawalData,
+                      color: AppColors.deepForestGreen,
+                      child: SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 64.h),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildBalanceHero(),
+                            SizedBox(height: 16.h),
+                            _buildLinkedMethodsSection(),
+                            if (controller.showEditForm.value) ...[
+                              SizedBox(height: 12.h),
+                              const WithdrawalAccountFormWidget(),
+                            ],
+                            SizedBox(height: 14.h),
+                            const WithdrawalAmountHistoryWidget(),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEditorialHeader() {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(14.w, 8.h, 16.w, 6.h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              InkWell(
+                onTap: () => Get.back(),
+                borderRadius: BorderRadius.circular(12.r),
+                child: Padding(
+                  padding: EdgeInsets.all(6.r),
+                  child: Icon(
+                    Icons.arrow_back_rounded,
+                    size: 22.sp,
+                    color: AppColors.nearBlack,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              Text(
+                'GoJatra',
+                style: AppTypography.logoWordmark.copyWith(
+                  fontSize: 21.sp,
+                  fontWeight: FontWeight.w800,
+                  fontStyle: FontStyle.italic,
+                  color: AppColors.deepForestGreen,
+                  letterSpacing: -0.4,
+                ),
+              ),
+              const Spacer(),
+              InkWell(
+                onTap: () => Get.toNamed(Routes.NOTIFICATIONS),
+                borderRadius: BorderRadius.circular(14.r),
+                child: Padding(
+                  padding: EdgeInsets.all(6.r),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Icon(
+                        Iconsax.notification,
+                        size: 22.sp,
+                        color: AppColors.nearBlack,
+                      ),
+                      Positioned(
+                        right: 0,
+                        top: -1,
+                        child: Container(
+                          width: 8.r,
+                          height: 8.r,
+                          decoration: BoxDecoration(
+                            color: AppColors.champagneGold,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.warmIvory,
+                              width: 1.2,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 8.h),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 2.w),
+            child: Text(
+              'Withdraw & Payout Accounts'.tr,
+              style: AppTypography.headingLarge.copyWith(
+                fontSize: 20.sp,
+                fontWeight: FontWeight.w800,
+                color: AppColors.nearBlack,
+                letterSpacing: -0.3,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -72,23 +180,23 @@ class WithdrawalView extends GetView<WithdrawalController> {
   Widget _buildBalanceHero() {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(16.r),
+      padding: EdgeInsets.all(18.r),
       decoration: BoxDecoration(
         gradient: AppColors.forestCharcoalGradient,
-        borderRadius: BorderRadius.circular(18.r),
+        borderRadius: BorderRadius.circular(20.r),
         border: Border.all(
-          color: AppColors.champagneGold.withValues(alpha: 0.35),
-          width: 1.w,
+          color: AppColors.champagneGold.withValues(alpha: 0.45),
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.deepForestGreen.withValues(alpha: 0.16),
-            blurRadius: 14.r,
-            offset: const Offset(0, 5),
+            color: AppColors.deepForestGreen.withValues(alpha: 0.22),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
             child: Column(
@@ -96,18 +204,19 @@ class WithdrawalView extends GetView<WithdrawalController> {
               children: [
                 Text(
                   'WITHDRAWABLE BALANCE'.tr,
-                  style: TextStyle(
-                    fontSize: 10.sp,
-                    fontWeight: FontWeight.w800,
+                  style: AppTypography.welcomeLabel.copyWith(
+                    fontSize: 10.5.sp,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: 1.1,
-                    color: AppColors.champagneGold,
+                    color: const Color(0xFFE7D39C),
                   ),
                 ),
-                SizedBox(height: 4.h),
+                SizedBox(height: 6.h),
                 Text(
                   '₹${controller.withdrawableBalance.value.toStringAsFixed(2)}',
-                  style: AppTypography.brandTitle.copyWith(
-                    fontSize: 28.sp,
+                  style: AppTypography.fare.copyWith(
+                    fontSize: 30.sp,
+                    fontWeight: FontWeight.w800,
                     color: Colors.white,
                   ),
                 ),
@@ -115,23 +224,29 @@ class WithdrawalView extends GetView<WithdrawalController> {
             ),
           ),
           Container(
-            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+            padding: EdgeInsets.symmetric(horizontal: 11.w, vertical: 6.h),
             decoration: BoxDecoration(
-              color: AppColors.champagneGold.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(10.r),
+              color: Colors.white.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(999.r),
+              border: Border.all(
+                color: AppColors.champagneGold.withValues(alpha: 0.5),
+              ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Iconsax.flash_1,
-                    size: 14.sp, color: AppColors.champagneGold),
-                SizedBox(width: 4.w),
+                Icon(
+                  Iconsax.flash_1,
+                  size: 13.sp,
+                  color: const Color(0xFFF6D77B),
+                ),
+                SizedBox(width: 5.w),
                 Text(
                   'Instant / IMPS'.tr,
-                  style: TextStyle(
-                    fontSize: 10.sp,
+                  style: AppTypography.recommendedBadge.copyWith(
+                    fontSize: 11.sp,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.champagneGold,
+                    color: Colors.white,
                   ),
                 ),
               ],
@@ -145,76 +260,79 @@ class WithdrawalView extends GetView<WithdrawalController> {
   Widget _buildLinkedMethodsSection() {
     final acc = controller.payoutAccount.value;
     final selected = controller.selectedPayoutMode.value;
+    final formOpen = controller.showEditForm.value;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Expanded(
               child: Text(
                 'Select Payout Destination'.tr,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: AppTypography.headingLarge.copyWith(
-                  fontSize: 14.5.sp,
+                  fontSize: 15.sp,
+                  fontWeight: FontWeight.w700,
                   color: AppColors.nearBlack,
                 ),
               ),
             ),
-            SizedBox(width: 8.w),
-            TextButton.icon(
-              onPressed: () {
-                controller.showEditForm.value = !controller.showEditForm.value;
-              },
-              style: TextButton.styleFrom(
-                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              icon: Icon(
-                controller.showEditForm.value
-                    ? Icons.close_rounded
-                    : Iconsax.edit_2,
-                size: 14.sp,
-                color: AppColors.deepForestGreen,
-              ),
-              label: Text(
-                controller.showEditForm.value
-                    ? 'Close'.tr
-                    : 'Add / Edit'.tr,
-                style: TextStyle(
-                  fontSize: 11.5.sp,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.deepForestGreen,
+            InkWell(
+              onTap: () => controller.showEditForm.toggle(),
+              borderRadius: BorderRadius.circular(8.r),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 4.h),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      formOpen ? Icons.close_rounded : Iconsax.edit_2,
+                      size: 15.sp,
+                      color: AppColors.deepForestGreen,
+                    ),
+                    SizedBox(width: 4.w),
+                    Text(
+                      formOpen ? 'Close'.tr : 'Add / Edit'.tr,
+                      style: AppTypography.recommendedBadge.copyWith(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.deepForestGreen,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ],
         ),
-        SizedBox(height: 8.h),
+        SizedBox(height: 10.h),
         Row(
           children: [
             Expanded(
               child: _buildMethodTile(
-                mode: 'upi',
-                icon: Iconsax.flash_circle,
                 title: 'UPI ID'.tr,
                 subtitle: acc.hasUpi ? acc.upiId : 'Not Linked'.tr,
                 linked: acc.hasUpi,
                 selected: selected == 'upi',
+                icon: Iconsax.arrow_up_1,
+                onTap: () => acc.hasUpi
+                    ? controller.selectPayoutMode('upi')
+                    : controller.openFormTab('upi'),
               ),
             ),
             SizedBox(width: 10.w),
             Expanded(
               child: _buildMethodTile(
-                mode: 'bank',
-                icon: Iconsax.bank,
                 title: 'Bank Account'.tr,
-                subtitle: acc.hasBank ? acc.accountNumberMasked : 'Not Linked'.tr,
+                subtitle: acc.hasBank
+                    ? '${acc.bankName} ${acc.accountNumberMasked}'
+                    : 'Not Linked'.tr,
                 linked: acc.hasBank,
                 selected: selected == 'bank',
+                icon: Iconsax.bank,
+                onTap: () => acc.hasBank
+                    ? controller.selectPayoutMode('bank')
+                    : controller.openFormTab('bank'),
               ),
             ),
           ],
@@ -224,64 +342,83 @@ class WithdrawalView extends GetView<WithdrawalController> {
   }
 
   Widget _buildMethodTile({
-    required String mode,
-    required IconData icon,
     required String title,
     required String subtitle,
     required bool linked,
     required bool selected,
+    required IconData icon,
+    required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      onTap: () {
-        controller.selectPayoutMode(mode);
-        if (!linked) {
-          controller.openFormTab(mode);
-        }
-      },
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16.r),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: EdgeInsets.all(12.r),
+        duration: const Duration(milliseconds: 200),
+        padding: EdgeInsets.all(13.r),
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFFF3F8F5) : AppColors.softWhite,
-          borderRadius: BorderRadius.circular(14.r),
+          color: selected
+              ? AppColors.primaryLight.withValues(alpha: 0.72)
+              : AppColors.softWhite,
+          borderRadius: BorderRadius.circular(16.r),
           border: Border.all(
             color: selected ? AppColors.deepForestGreen : AppColors.warmBeige,
-            width: selected ? 1.6.w : 1.w,
+            width: selected ? 1.5 : 1.0,
           ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.03),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Icon(icon, size: 18.sp, color: AppColors.deepForestGreen),
                 Container(
-                  padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
+                  width: 28.r,
+                  height: 28.r,
+                  decoration: BoxDecoration(
+                    color: linked
+                        ? AppColors.deepForestGreen
+                        : AppColors.deepForestGreen.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 14.sp,
+                    color: linked ? Colors.white : AppColors.deepForestGreen,
+                  ),
+                ),
+                const Spacer(),
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 3.h),
                   decoration: BoxDecoration(
                     color: linked
                         ? AppColors.primaryLight
-                        : const Color(0xFFFEF3C7),
-                    borderRadius: BorderRadius.circular(5.r),
+                        : const Color(0xFFF6E6BA),
+                    borderRadius: BorderRadius.circular(999.r),
                   ),
                   child: Text(
                     linked ? 'Linked'.tr : 'Add'.tr,
-                    style: TextStyle(
-                      fontSize: 9.sp,
-                      fontWeight: FontWeight.w800,
+                    style: AppTypography.recommendedBadge.copyWith(
+                      fontSize: 10.sp,
+                      fontWeight: FontWeight.w700,
                       color: linked
                           ? AppColors.deepForestGreen
-                          : const Color(0xFFB45309),
+                          : const Color(0xFF916C18),
                     ),
                   ),
                 ),
               ],
             ),
-            SizedBox(height: 8.h),
+            SizedBox(height: 10.h),
             Text(
               title,
-              style: TextStyle(
-                fontSize: 12.5.sp,
+              style: AppTypography.locationTitle.copyWith(
+                fontSize: 13.5.sp,
                 fontWeight: FontWeight.w700,
                 color: AppColors.nearBlack,
               ),
@@ -291,428 +428,13 @@ class WithdrawalView extends GetView<WithdrawalController> {
               subtitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 10.5.sp,
+              style: AppTypography.cardDetails.copyWith(
+                fontSize: 11.sp,
                 color: AppColors.softSlate,
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildAddEditAccountCard() {
-    final tab = controller.activeFormTab.value;
-
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(14.r),
-      decoration: BoxDecoration(
-        color: AppColors.softWhite,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: AppColors.warmBeige),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _buildFormTabButton(
-                  label: 'Bank Account'.tr,
-                  active: tab == 'bank',
-                  onTap: () => controller.activeFormTab.value = 'bank',
-                ),
-              ),
-              SizedBox(width: 8.w),
-              Expanded(
-                child: _buildFormTabButton(
-                  label: 'UPI ID'.tr,
-                  active: tab == 'upi',
-                  onTap: () => controller.activeFormTab.value = 'upi',
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 12.h),
-          if (tab == 'bank') ...[
-            _buildInputField(
-              controller: controller.holderNameController,
-              label: 'Account Holder Name'.tr,
-              hint: 'As per bank passbook'.tr,
-            ),
-            SizedBox(height: 8.h),
-            _buildInputField(
-              controller: controller.bankNameController,
-              label: 'Bank Name'.tr,
-              hint: 'e.g. State Bank of India'.tr,
-            ),
-            SizedBox(height: 8.h),
-            _buildInputField(
-              controller: controller.accountNumberController,
-              label: 'Account Number'.tr,
-              hint: '9 - 18 digits'.tr,
-              keyboardType: TextInputType.number,
-            ),
-            SizedBox(height: 8.h),
-            _buildInputField(
-              controller: controller.ifscController,
-              label: 'IFSC Code'.tr,
-              hint: 'e.g. SBIN0001234'.tr,
-              textCapitalization: TextCapitalization.characters,
-            ),
-            SizedBox(height: 12.h),
-            _buildSaveButton(
-              label: 'Save Bank Account'.tr,
-              busy: controller.isSavingPayout.value,
-              onTap: controller.saveBankAccount,
-            ),
-          ] else ...[
-            _buildInputField(
-              controller: controller.upiController,
-              label: 'UPI ID'.tr,
-              hint: 'e.g. name@okicici / phone@ybl'.tr,
-              keyboardType: TextInputType.emailAddress,
-            ),
-            SizedBox(height: 12.h),
-            _buildSaveButton(
-              label: 'Save UPI ID'.tr,
-              busy: controller.isSavingPayout.value,
-              onTap: controller.saveUpiId,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFormTabButton({
-    required String label,
-    required bool active,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(vertical: 8.h),
-        decoration: BoxDecoration(
-          color: active ? AppColors.deepForestGreen : AppColors.surfaceWarm,
-          borderRadius: BorderRadius.circular(10.r),
-        ),
-        child: Center(
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12.sp,
-              fontWeight: FontWeight.w700,
-              color: active ? Colors.white : AppColors.softSlate,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInputField({
-    required TextEditingController controller,
-    required String label,
-    required String hint,
-    TextInputType keyboardType = TextInputType.text,
-    TextCapitalization textCapitalization = TextCapitalization.none,
-  }) {
-    return TextField(
-      controller: controller,
-      keyboardType: keyboardType,
-      textCapitalization: textCapitalization,
-      style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600),
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        isDense: true,
-        filled: true,
-        fillColor: AppColors.surfaceWarm,
-        contentPadding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 11.h),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10.r),
-          borderSide: BorderSide(color: AppColors.warmBeige),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10.r),
-          borderSide: BorderSide(color: AppColors.warmBeige),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10.r),
-          borderSide: const BorderSide(color: AppColors.deepForestGreen),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSaveButton({
-    required String label,
-    required bool busy,
-    required VoidCallback onTap,
-  }) {
-    return SizedBox(
-      width: double.infinity,
-      height: 42.h,
-      child: ElevatedButton(
-        onPressed: busy ? null : onTap,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.deepForestGreen,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12.r),
-          ),
-        ),
-        child: busy
-            ? SizedBox(
-                width: 18.r,
-                height: 18.r,
-                child: const CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            : Text(
-                label,
-                style: TextStyle(
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                ),
-              ),
-      ),
-    );
-  }
-
-  Widget _buildWithdrawAmountCard() {
-    final busy = controller.isSubmitting.value;
-
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(14.r),
-      decoration: BoxDecoration(
-        color: AppColors.softWhite,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: AppColors.warmBeige),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Withdraw Amount'.tr,
-            style: AppTypography.headingLarge.copyWith(
-              fontSize: 14.sp,
-              color: AppColors.nearBlack,
-            ),
-          ),
-          SizedBox(height: 10.h),
-          TextField(
-            controller: controller.amountController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            style: TextStyle(
-              fontSize: 20.sp,
-              fontWeight: FontWeight.w800,
-              color: AppColors.nearBlack,
-            ),
-            decoration: InputDecoration(
-              prefixText: '₹ ',
-              prefixStyle: TextStyle(
-                fontSize: 20.sp,
-                fontWeight: FontWeight.w800,
-                color: AppColors.deepForestGreen,
-              ),
-              hintText: '0.00',
-              isDense: true,
-              filled: true,
-              fillColor: AppColors.surfaceWarm,
-              contentPadding:
-                  EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12.r),
-                borderSide: BorderSide(color: AppColors.warmBeige),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12.r),
-                borderSide: BorderSide(color: AppColors.warmBeige),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12.r),
-                borderSide: const BorderSide(color: AppColors.deepForestGreen),
-              ),
-            ),
-          ),
-          SizedBox(height: 8.h),
-          Wrap(
-            spacing: 8.w,
-            children: [
-              _quickChip('₹200', () => controller.setQuickAmount(200)),
-              _quickChip('₹500', () => controller.setQuickAmount(500)),
-              _quickChip('₹1000', () => controller.setQuickAmount(1000)),
-              _quickChip(
-                'Max'.tr,
-                () => controller.setQuickAmount(
-                  controller.withdrawableBalance.value,
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 12.h),
-          InkWell(
-            onTap: busy ? null : controller.submitWithdrawal,
-            borderRadius: BorderRadius.circular(14.r),
-            child: Container(
-              width: double.infinity,
-              height: 48.h,
-              decoration: BoxDecoration(
-                gradient: AppColors.primaryGradient,
-                borderRadius: BorderRadius.circular(14.r),
-              ),
-              child: Center(
-                child: busy
-                    ? SizedBox(
-                        width: 18.r,
-                        height: 18.r,
-                        child: const CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Iconsax.send_2, size: 16.sp, color: Colors.white),
-                          SizedBox(width: 8.w),
-                          Text(
-                            'Withdraw Now'.tr,
-                            style: AppTypography.primaryButton.copyWith(
-                              fontSize: 14.5.sp,
-                            ),
-                          ),
-                        ],
-                      ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _quickChip(String label, VoidCallback onTap) {
-    return ActionChip(
-      label: Text(
-        label,
-        style: TextStyle(
-          fontSize: 11.sp,
-          fontWeight: FontWeight.w700,
-          color: AppColors.deepForestGreen,
-        ),
-      ),
-      backgroundColor: AppColors.primaryLight,
-      side: BorderSide.none,
-      padding: EdgeInsets.symmetric(horizontal: 6.w),
-      onPressed: onTap,
-    );
-  }
-
-  Widget _buildHistorySection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Recent Withdrawals'.tr,
-          style: AppTypography.headingLarge.copyWith(
-            fontSize: 14.5.sp,
-            color: AppColors.nearBlack,
-          ),
-        ),
-        SizedBox(height: 8.h),
-        ...controller.withdrawals.map(_buildWithdrawalTile),
-      ],
-    );
-  }
-
-  Widget _buildWithdrawalTile(WithdrawalRecord item) {
-    final isDone = item.status == 'completed';
-    final isRejected = item.status == 'rejected';
-    final badgeBg = isDone
-        ? AppColors.primaryLight
-        : isRejected
-            ? const Color(0xFFFEE2E2)
-            : const Color(0xFFFEF3C7);
-    final badgeFg = isDone
-        ? AppColors.deepForestGreen
-        : isRejected
-            ? AppColors.error
-            : const Color(0xFFB45309);
-
-    return Container(
-      margin: EdgeInsets.only(bottom: 8.h),
-      padding: EdgeInsets.all(12.r),
-      decoration: BoxDecoration(
-        color: AppColors.softWhite,
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(color: AppColors.warmBeige),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 34.r,
-            height: 34.r,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceWarm,
-              borderRadius: BorderRadius.circular(10.r),
-            ),
-            child: Icon(
-              item.payoutMode == 'bank' ? Iconsax.bank : Iconsax.flash_circle,
-              size: 17.sp,
-              color: AppColors.deepForestGreen,
-            ),
-          ),
-          SizedBox(width: 10.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '₹${item.amount.toStringAsFixed(2)} • ${item.withdrawalCode}',
-                  style: TextStyle(
-                    fontSize: 12.5.sp,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.nearBlack,
-                  ),
-                ),
-                Text(
-                  '${item.accountSnapshot} • ${item.createdAt}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 10.sp,
-                    color: AppColors.softSlate,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(width: 6.w),
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 3.h),
-            decoration: BoxDecoration(
-              color: badgeBg,
-              borderRadius: BorderRadius.circular(6.r),
-            ),
-            child: Text(
-              item.status.toUpperCase(),
-              style: TextStyle(
-                fontSize: 9.5.sp,
-                fontWeight: FontWeight.w800,
-                color: badgeFg,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

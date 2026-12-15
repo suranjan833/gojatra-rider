@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 
 import '../../../data/services/rider_api_service.dart';
+import '../../earnings/controllers/earnings_controller.dart';
 
 class BottomNavController extends GetxController {
   final currentIndex = 0.obs;
@@ -15,6 +16,9 @@ class BottomNavController extends GetxController {
     if (index >= 0 && index <= 3) {
       currentIndex.value = index;
       _checkAccountStatus();
+      if (index == 1 && Get.isRegistered<EarningsController>()) {
+        Get.find<EarningsController>().fetchEarnings();
+      }
     }
   }
 

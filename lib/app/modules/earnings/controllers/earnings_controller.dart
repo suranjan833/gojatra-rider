@@ -52,6 +52,9 @@ class EarningsController extends GetxController {
   }
 
   Future<void> fetchEarnings() async {
+    final token = RiderApiService.instance.authToken;
+    if (token == null || token.isEmpty) return;
+
     isLoading.value = true;
     try {
       final res = await RiderApiService.instance.getEarningsSummary(
@@ -63,59 +66,87 @@ class EarningsController extends GetxController {
       if (!res.success || res.data == null) return;
 
       final range = res.data!['date_range'];
-      if (range is Map<String, dynamic>) {
+      if (range is Map) {
         dateRangeLabel.value = (range['label'] ?? '').toString();
       }
 
-      final stats = res.data!['stats'] as Map<String, dynamic>?;
-      if (stats != null) {
-        grossEarnings.value =
-            double.tryParse('${stats['gross_earnings'] ?? stats['today_earnings'] ?? 0}') ??
-                0.0;
-        completedTrips.value =
-            int.tryParse('${stats['completed_trips'] ?? stats['today_trips'] ?? 0}') ??
-                0;
-        onlineHours.value =
-            double.tryParse('${stats['online_hours'] ?? 0}') ?? 0.0;
-        cashCollected.value =
-            double.tryParse('${stats['cash_collected'] ?? 0}') ?? 0.0;
-        digitalEarnings.value =
-            double.tryParse('${stats['digital_earnings'] ?? 0}') ?? 0.0;
-        incentiveEarned.value =
-            double.tryParse('${stats['incentives'] ?? 0}') ?? 0.0;
-        platformFeeTotal.value =
-            double.tryParse('${stats['platform_fee'] ?? 0}') ?? 0.0;
-        netBalance.value = double.tryParse(
-                '${stats['withdrawable_balance'] ?? stats['net_balance'] ?? 0}') ??
-            0.0;
+      final stats = res.data!['stats'];
+      if (stats is Map) {
+        grossEarnings.value = _toDouble(
+          stats['gross_earnings'] ?? stats['today_earnings'],
+        );
+        completedTrips.value = _toInt(
+          stats['completed_trips'] ?? stats['today_trips'],
+        );
+        onlineHours.value = _toDouble(stats['online_hours']);
+        cashCollected.value = _toDouble(stats['cash_collected']);
+        digitalEarnings.value = _toDouble(stats['digital_earnings']);
+        incentiveEarned.value = _toDouble(stats['incentives']);
+        platformFeeTotal.value = _toDouble(stats['platform_fee']);
+        netBalance.value = _toDouble(
+          stats['withdrawable_balance'] ?? stats['net_balance'],
+        );
       }
 
       final payout = res.data!['payout_account'];
-      if (payout is Map<String, dynamic>) {
-        final hasBank = payout['has_bank'] == true;
-        final hasUpi = payout['has_upi'] == true;
-        hasLinkedAccount.value = hasBank || hasUpi;
-        bankAccountMasked.value = hasBank
-            ? (payout['account_number_masked'] ?? 'Not Linked').toString()
-            : 'Not Linked';
-        upiId.value = hasUpi && (payout['upi_id'] ?? '').toString().isNotEmpty
-            ? payout['upi_id'].toString()
-            : 'Not Linked';
-        payoutStatus.value =
-            (payout['payout_status'] ?? 'Ready for Settlement').toString();
+      if (payout is Map) {
+        _applyPayoutMap(payout);
+      } else {
+        final payoutRes = await RiderApiService.instance.getPayoutMethods();
+        if (payoutRes.success && payoutRes.data != null) {
+          final fallbackAcc = payoutRes.data!['payout_account'];
+          if (fallbackAcc is Map) {
+            _applyPayoutMap(fallbackAcc);
+          }
+          if (netBalance.value == 0 &&
+              payoutRes.data!['withdrawable_balance'] != null) {
+            netBalance.value =
+                _toDouble(payoutRes.data!['withdrawable_balance']);
+          }
+        }
       }
 
-      final incentivesRaw = res.data!['incentives'];
+      final incentivesRaw = res.data!['incentives'] ??
+          res.data!['quests'] ??
+          res.data!['active_incentives'] ??
+          res.data!['tasks'];
       if (incentivesRaw is List) {
         incentivesList.assignAll(
           incentivesRaw
-              .whereType<Map<String, dynamic>>()
-              .map(IncentiveTarget.fromJson),
+              .whereType<Map>()
+              .map((e) => IncentiveTarget.fromJson(Map<String, dynamic>.from(e))),
         );
       }
     } finally {
       isLoading.value = false;
     }
+  }
+
+  void _applyPayoutMap(Map payout) {
+    final hasBank = payout['has_bank'] == true;
+    final hasUpi = payout['has_upi'] == true;
+    hasLinkedAccount.value = hasBank || hasUpi;
+    bankAccountMasked.value = hasBank
+        ? (payout['account_number_masked'] ?? 'Not Linked').toString()
+        : 'Not Linked';
+    upiId.value = hasUpi && (payout['upi_id'] ?? '').toString().isNotEmpty
+        ? payout['upi_id'].toString()
+        : 'Not Linked';
+    payoutStatus.value =
+        (payout['payout_status'] ?? 'Ready for Settlement').toString();
+  }
+
+  double _toDouble(dynamic value) {
+    if (value == null) return 0.0;
+    if (value is num) return value.toDouble();
+    return double.tryParse(value.toString()) ?? 0.0;
+  }
+
+  int _toInt(dynamic value) {
+    if (value == null) return 0;
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse(value.toString()) ?? 0;
   }
 
   void setTimeframe(EarningsTimeframe timeframe) {

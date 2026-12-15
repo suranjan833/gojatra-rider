@@ -5,9 +5,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../data/config/appcolor.dart';
 import '../../../data/config/app_typography.dart';
+import '../../../data/config/appimages.dart';
 import '../../../routes/app_pages.dart';
 import '../controllers/home_controller.dart';
 import 'widgets/captain_stat_item_widget.dart';
+import 'widgets/home_duty_header_widget.dart';
 
 class HomeView extends GetView<HomeController> {
   const HomeView({super.key});
@@ -16,266 +18,114 @@ class HomeView extends GetView<HomeController> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.warmIvory,
-      appBar: AppBar(
-        title: Text(
-          'Go Jatra Captain',
-          style: AppTypography.logoWordmark,
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: Icon(Iconsax.notification, size: 22.sp, color: AppColors.nearBlack),
-            onPressed: () => Get.toNamed(Routes.NOTIFICATIONS),
+      body: Stack(
+        children: [
+          // Full-bleed Kolkata Skyline & Hooghly Bridge background artwork
+          Positioned.fill(
+            child: Image.asset(
+              AppImages.homeBackground,
+              fit: BoxFit.cover,
+              alignment: Alignment.bottomCenter,
+              errorBuilder: (_, _, _) => Container(color: AppColors.warmIvory),
+            ),
           ),
-        ],
-      ),
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: controller.refreshDashboard,
-          color: AppColors.deepForestGreen,
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.only(
-            left: 20.w,
-            right: 20.w,
-            top: 16.h,
-            bottom: 96.h, // 96dp padding for bottom navigation per features.md
+          // Soft Warm Ivory top readability gradient
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    AppColors.warmIvory.withValues(alpha: 0.96),
+                    AppColors.warmIvory.withValues(alpha: 0.85),
+                    AppColors.warmIvory.withValues(alpha: 0.15),
+                  ],
+                  stops: const [0.0, 0.55, 1.0],
+                ),
+              ),
+            ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Pre-flight check row
-              Obx(() {
-                final isOnline = controller.isOnline.value;
-                if (isOnline) {
-                  return Container(
-                    margin: EdgeInsets.only(bottom: 12.h),
-                    padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryLight,
-                      borderRadius: BorderRadius.circular(10.r),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Iconsax.gps, size: 14.sp, color: AppColors.deepForestGreen),
-                        SizedBox(width: 6.w),
-                        Expanded(
-                          child: Text(
-                            'GPS Heartbeat Active • Battery-friendly tracking'.tr,
-                            style: TextStyle(
-                              fontSize: 10.5.sp,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.deepForestGreen,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                } else {
-                  return Container(
-                    margin: EdgeInsets.only(bottom: 12.h),
-                    padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-                    decoration: BoxDecoration(
-                      color: AppColors.stone,
-                      borderRadius: BorderRadius.circular(10.r),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Flexible(child: _buildPreflightItem('GPS'.tr, controller.isGpsEnabled.value)),
-                        Flexible(child: _buildPreflightItem('Network'.tr, controller.isNetworkConnected.value)),
-                        Flexible(child: _buildPreflightItem('Docs'.tr, controller.isDocumentsValid.value)),
-                        Flexible(child: _buildPreflightItem('Vehicle'.tr, controller.isVehicleSelected.value)),
-                      ],
-                    ),
-                  );
-                }
-              }),
-              // 1. Captain Online / Offline Duty Card
-              Obx(() {
-                final isOnline = controller.isOnline.value;
-                return Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
-                  decoration: BoxDecoration(
-                    gradient: isOnline
-                        ? AppColors.forestCharcoalGradient
-                        : const LinearGradient(
-                            colors: [Color(0xFF2B312E), Color(0xFF1B1F1D)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                    borderRadius: BorderRadius.circular(20.r),
-                    border: Border.all(
-                      color: isOnline
-                          ? AppColors.freshGreen.withValues(alpha: 0.35)
-                          : Colors.white.withValues(alpha: 0.08),
-                      width: 1.w,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.14),
-                        blurRadius: 16.r,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
+          SafeArea(
+            child: Column(
+              children: [
+                // Transparent Editorial Header Bar
+                Padding(
+                  padding: EdgeInsets.fromLTRB(20.w, 10.h, 16.w, 6.h),
                   child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Container(
-                        width: 11.r,
-                        height: 11.r,
-                        decoration: BoxDecoration(
-                          color: isOnline ? AppColors.freshGreen : AppColors.softSlate,
-                          shape: BoxShape.circle,
-                          boxShadow: isOnline
-                              ? [
-                                  BoxShadow(
-                                    color: AppColors.freshGreen.withValues(alpha: 0.55),
-                                    blurRadius: 8.r,
-                                    spreadRadius: 1.r,
-                                  ),
-                                ]
-                              : null,
-                        ),
-                      ),
-                      SizedBox(width: 12.w),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              isOnline ? 'YOU ARE ONLINE'.tr : 'YOU ARE OFFLINE'.tr,
-                              style: AppTypography.welcomeLabel.copyWith(
-                                color: isOnline
-                                    ? AppColors.champagneGold
-                                    : AppColors.textMuted,
-                                fontSize: 10.sp,
-                                letterSpacing: 1.2,
-                              ),
-                            ),
-                            SizedBox(height: 3.h),
-                            Text(
-                              isOnline
-                                  ? 'Ready for Incoming Rides'.tr
-                                  : 'Go Online to Receive Rides'.tr,
-                              maxLines: 2,
-                              style: AppTypography.headingLarge.copyWith(
-                                color: Colors.white,
-                                fontSize: 14.5.sp,
-                                height: 1.2,
-                              ),
-                            ),
-                          ],
+                        child: Text(
+                          'Go Jatra Captain',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.logoWordmark.copyWith(
+                            color: AppColors.deepForestGreen,
+                            fontSize: 20.sp,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                       SizedBox(width: 8.w),
-                      // Duty Switch
-                      Switch(
-                        value: isOnline,
-                        activeColor: AppColors.freshGreen,
-                        activeTrackColor: AppColors.primaryMuted,
-                        inactiveThumbColor: AppColors.warmBeige,
-                        inactiveTrackColor: AppColors.softSlate.withValues(alpha: 0.4),
-                        onChanged: controller.isTogglingDuty.value
-                            ? null
-                            : (_) => controller.toggleDuty(),
-                      ),
-                    ],
-                  ),
-                );
-              }),
-              // 1.5 Captain Subscription Status Strip
-              Obx(() {
-                final hasSub = controller.hasActiveSubscription.value;
-                final isExpired = controller.subscriptionStatus.value == 'expired';
-                final daysLeft = controller.remainingSubscriptionDays.value;
-                return GestureDetector(
-                  onTap: controller.openSubscriptionPage,
-                  child: Container(
-                    width: double.infinity,
-                    margin: EdgeInsets.only(top: 12.h),
-                    padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 11.h),
-                    decoration: BoxDecoration(
-                      color: hasSub
-                          ? AppColors.primaryLight
-                          : const Color(0xFFFEF3C7),
-                      borderRadius: BorderRadius.circular(14.r),
-                      border: Border.all(
-                        color: hasSub
-                            ? AppColors.deepForestGreen.withValues(alpha: 0.25)
-                            : AppColors.champagneGold.withValues(alpha: 0.7),
-                        width: 1.w,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          hasSub ? Iconsax.crown_1 : Iconsax.warning_2,
-                          size: 18.sp,
-                          color: hasSub
-                              ? AppColors.deepForestGreen
-                              : const Color(0xFFB45309),
-                        ),
-                        SizedBox(width: 10.w),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                      InkWell(
+                        onTap: () => Get.toNamed(Routes.NOTIFICATIONS),
+                        borderRadius: BorderRadius.circular(14.r),
+                        child: Container(
+                          width: 40.r,
+                          height: 40.r,
+                          decoration: BoxDecoration(
+                            color: AppColors.softWhite.withValues(alpha: 0.9),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.warmBeige,
+                              width: 1.w,
+                            ),
+                          ),
+                          child: Stack(
+                            alignment: Alignment.center,
                             children: [
-                              Text(
-                                hasSub
-                                    ? 'Captain Pass Active • @days day(s) left'
-                                        .trParams({'days': '$daysLeft'})
-                                    : (isExpired
-                                        ? 'Subscription Expired • Duty Locked'.tr
-                                        : 'No Active Pass • Duty Locked'.tr),
-                                style: TextStyle(
-                                  fontSize: 12.sp,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.nearBlack,
-                                ),
+                              Icon(
+                                Iconsax.notification,
+                                size: 20.sp,
+                                color: AppColors.nearBlack,
                               ),
-                              Text(
-                                hasSub
-                                    ? 'Tap to view pass or renew early'.tr
-                                    : 'Tap to recharge via Cashfree & go online'.tr,
-                                style: TextStyle(
-                                  fontSize: 10.5.sp,
-                                  color: AppColors.softSlate,
+                              Positioned(
+                                top: 8.r,
+                                right: 9.r,
+                                child: Container(
+                                  width: 7.r,
+                                  height: 7.r,
+                                  decoration: const BoxDecoration(
+                                    color: AppColors.champagneGold,
+                                    shape: BoxShape.circle,
+                                  ),
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 10.w,
-                            vertical: 5.h,
-                          ),
-                          decoration: BoxDecoration(
-                            color: hasSub
-                                ? AppColors.deepForestGreen
-                                : const Color(0xFF1A2420),
-                            borderRadius: BorderRadius.circular(9.r),
-                          ),
-                          child: Text(
-                            hasSub ? 'Pass'.tr : 'Recharge'.tr,
-                            style: TextStyle(
-                              fontSize: 10.5.sp,
-                              fontWeight: FontWeight.w800,
-                              color: hasSub
-                                  ? Colors.white
-                                  : AppColors.champagneGold,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                );
-              }),
-              SizedBox(height: 16.h),
+                ),
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: controller.refreshDashboard,
+                    color: AppColors.deepForestGreen,
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: EdgeInsets.only(
+                        left: 18.w,
+                        right: 18.w,
+                        top: 8.h,
+                        bottom: 96.h,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const HomeDutyHeaderWidget(),
+                          SizedBox(height: 16.h),
 
               // 2. Today's Performance & Earnings Summary Card
               Container(
@@ -424,10 +274,10 @@ class HomeView extends GetView<HomeController> {
                               ),
                               SizedBox(width: 6.w),
                               Container(
-                                padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
+                                padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFFEF3C7),
-                                  borderRadius: BorderRadius.circular(4.r),
+                                  borderRadius: BorderRadius.circular(6.r),
                                 ),
                                 child: Text(
                                   '1.3x Surge'.tr,
@@ -450,6 +300,11 @@ class HomeView extends GetView<HomeController> {
                           ),
                         ],
                       ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20.sp,
+                      color: AppColors.softSlate,
                     ),
                   ],
                 ),
@@ -518,32 +373,11 @@ class HomeView extends GetView<HomeController> {
         ),
       ),
       ),
-    );
-  }
-
-  Widget _buildPreflightItem(String label, bool isOk) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          isOk ? Icons.check_circle_rounded : Icons.cancel_rounded,
-          size: 13.sp,
-          color: isOk ? AppColors.freshGreen : AppColors.error,
-        ),
-        SizedBox(width: 4.w),
-        Flexible(
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 11.sp,
-              fontWeight: FontWeight.w600,
-              color: AppColors.nearBlack,
+              ],
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

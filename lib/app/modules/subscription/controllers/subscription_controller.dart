@@ -19,6 +19,7 @@ class SubscriptionController extends GetxController {
   final isLoading = true.obs;
   final isProcessingPayment = false.obs;
   final isVerifyingPayment = false.obs;
+  final slideProgress = 0.0.obs;
   final vehicleType = ''.obs;
   final plans = <SubscriptionPlanItem>[].obs;
   final history = <RiderSubscriptionRecord>[].obs;
@@ -33,6 +34,14 @@ class SubscriptionController extends GetxController {
   }
 
   bool get isSubscribed => activeSubscription.value?.isActive == true;
+
+  void updateSlideProgress(double ratio) {
+    slideProgress.value = ratio.clamp(0.0, 1.0);
+  }
+
+  void resetSlide() {
+    slideProgress.value = 0.0;
+  }
 
   @override
   void onInit() {

@@ -42,15 +42,28 @@ class EarningsMetricCardsWidget extends GetView<EarningsController> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Flexible(
-                      child: Text(
-                        'GROSS EARNINGS'.tr,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.welcomeLabel.copyWith(
-                          color: AppColors.champagneGold,
-                          fontSize: 10.5.sp,
-                          letterSpacing: 1.1,
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Iconsax.chart_21,
+                            size: 14.sp,
+                            color: AppColors.champagneGold,
+                          ),
+                          SizedBox(width: 6.w),
+                          Flexible(
+                            child: Text(
+                              'GROSS EARNINGS'.tr,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.welcomeLabel.copyWith(
+                                color: AppColors.stone,
+                                fontSize: 10.5.sp,
+                                letterSpacing: 1.1,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     SizedBox(width: 8.w),
@@ -120,47 +133,65 @@ class EarningsMetricCardsWidget extends GetView<EarningsController> {
           // Compact Breakdown Card
           Container(
             width: double.infinity,
-            padding: EdgeInsets.all(14.r),
+            padding: EdgeInsets.all(16.r),
             decoration: BoxDecoration(
               color: AppColors.softWhite,
-              borderRadius: BorderRadius.circular(16.r),
+              borderRadius: BorderRadius.circular(20.r),
               border: Border.all(color: AppColors.warmBeige, width: 1.w),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Earnings Breakdown'.tr,
-                  style: AppTypography.headingLarge.copyWith(
-                    fontSize: 14.sp,
-                    color: AppColors.nearBlack,
-                  ),
+                Row(
+                  children: [
+                    Icon(
+                      Iconsax.chart_2,
+                      size: 16.sp,
+                      color: AppColors.deepForestGreen,
+                    ),
+                    SizedBox(width: 6.w),
+                    Text(
+                      'Earnings Breakdown'.tr,
+                      style: AppTypography.headingLarge.copyWith(
+                        fontSize: 14.5.sp,
+                        color: AppColors.nearBlack,
+                      ),
+                    ),
+                  ],
                 ),
-                SizedBox(height: 10.h),
+                SizedBox(height: 12.h),
                 _buildBreakdownRow(
                   'Digital Payments & UPI'.tr,
                   controller.digitalEarnings.value,
                   AppColors.deepForestGreen,
+                  icon: Iconsax.card,
+                  iconColor: AppColors.deepForestGreen,
                 ),
-                SizedBox(height: 7.h),
+                SizedBox(height: 9.h),
                 _buildBreakdownRow(
                   'Cash Collected by You'.tr,
                   controller.cashCollected.value,
                   const Color(0xFFD97706),
+                  icon: Iconsax.money_recive,
+                  iconColor: AppColors.deepForestGreen,
                 ),
-                SizedBox(height: 7.h),
+                SizedBox(height: 9.h),
                 _buildBreakdownRow(
                   'Incentive & Quests Bonus'.tr,
                   controller.incentiveEarned.value,
                   AppColors.deepForestGreen,
+                  icon: Iconsax.gift,
+                  iconColor: AppColors.deepForestGreen,
                 ),
-                SizedBox(height: 7.h),
+                SizedBox(height: 9.h),
                 _buildBreakdownRow(
                   'Platform Service Fee'.tr,
                   controller.platformFeeTotal.value,
                   controller.platformFeeTotal.value > 0
                       ? AppColors.error
                       : AppColors.softSlate,
+                  icon: Iconsax.star_1,
+                  iconColor: AppColors.champagneGold,
                   isDeduction: controller.platformFeeTotal.value > 0,
                 ),
               ],
@@ -215,6 +246,8 @@ class EarningsMetricCardsWidget extends GetView<EarningsController> {
     String title,
     double amount,
     Color amountColor, {
+    required IconData icon,
+    required Color iconColor,
     bool isDeduction = false,
   }) {
     final prefix = amount == 0
@@ -226,14 +259,22 @@ class EarningsMetricCardsWidget extends GetView<EarningsController> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Expanded(
-          child: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.cardDetails.copyWith(
-              fontSize: 12.sp,
-              color: AppColors.nearBlack,
-            ),
+          child: Row(
+            children: [
+              Icon(icon, size: 15.sp, color: iconColor),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.cardDetails.copyWith(
+                    fontSize: 12.sp,
+                    color: AppColors.nearBlack,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         Text(

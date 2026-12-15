@@ -203,25 +203,46 @@ class AppConfig {
 
     Get.rawSnackbar(
       snackPosition: SnackPosition.TOP,
-      margin: EdgeInsets.symmetric(horizontal: horizontalMargin, vertical: verticalMargin),
-      padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: verticalPadding),
-      backgroundColor: Colors.white,
+      margin: EdgeInsets.symmetric(
+        horizontal: horizontalMargin,
+        vertical: verticalMargin,
+      ),
+      padding: EdgeInsets.symmetric(
+        horizontal: horizontalPadding,
+        vertical: verticalPadding,
+      ),
+      backgroundColor: AppColors.forestCharcoal,
       borderRadius: radius,
-      borderColor: const Color(0xFFEBE6DC),
-      borderWidth: 1.0,
+      borderColor: accentColor.withValues(alpha: 0.45),
+      borderWidth: 1.2,
+      barBlur: 8.0,
+      isDismissible: true,
+      dismissDirection: DismissDirection.horizontal,
+      animationDuration: const Duration(milliseconds: 280),
+      forwardAnimationCurve: Curves.easeOutCubic,
+      reverseAnimationCurve: Curves.easeInCubic,
       boxShadows: [
         BoxShadow(
-          color: Colors.black.withValues(alpha: 0.08),
-          blurRadius: 18,
-          offset: const Offset(0, 4),
+          color: Colors.black.withValues(alpha: 0.24),
+          blurRadius: 22,
+          offset: const Offset(0, 8),
+        ),
+        BoxShadow(
+          color: accentColor.withValues(alpha: 0.12),
+          blurRadius: 14,
+          offset: const Offset(0, 2),
         ),
       ],
       icon: Container(
         width: iconBoxSize,
         height: iconBoxSize,
         decoration: BoxDecoration(
-          color: accentColor.withValues(alpha: 0.12),
+          color: accentColor.withValues(alpha: 0.18),
           shape: BoxShape.circle,
+          border: Border.all(
+            color: accentColor.withValues(alpha: 0.45),
+            width: 1.0,
+          ),
         ),
         child: Center(
           child: Icon(
@@ -234,14 +255,14 @@ class AppConfig {
       titleText: Text(
         title,
         style: AppTypography.locationTitle.copyWith(
-          color: AppColors.nearBlack,
-          fontWeight: FontWeight.w700,
+          color: Colors.white,
+          fontWeight: FontWeight.w800,
         ),
       ),
       messageText: Text(
         message,
         style: AppTypography.legalCopy.copyWith(
-          color: AppColors.softSlate,
+          color: AppColors.stone,
         ),
       ),
       duration: const Duration(seconds: 3),

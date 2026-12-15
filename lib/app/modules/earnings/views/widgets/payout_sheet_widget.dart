@@ -30,14 +30,26 @@ class PayoutSheetWidget extends GetView<EarningsController> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(
-                  child: Text(
-                    'Payout & Withdrawal'.tr,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.headingLarge.copyWith(
-                      fontSize: 14.sp,
-                      color: AppColors.nearBlack,
-                    ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Iconsax.wallet_2,
+                        size: 16.sp,
+                        color: AppColors.deepForestGreen,
+                      ),
+                      SizedBox(width: 6.w),
+                      Flexible(
+                        child: Text(
+                          'Payout & Withdrawal'.tr,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.headingLarge.copyWith(
+                            fontSize: 14.sp,
+                            color: AppColors.nearBlack,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 SizedBox(width: 8.w),
@@ -108,19 +120,33 @@ class PayoutSheetWidget extends GetView<EarningsController> {
                     ],
                   ),
                 ),
-                TextButton(
-                  onPressed: controller.openWithdrawalPage,
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  child: Text(
-                    hasAccount ? 'Edit'.tr : 'Add Bank / UPI'.tr,
-                    style: TextStyle(
-                      fontSize: 11.sp,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.deepForestGreen,
+                InkWell(
+                  onTap: controller.openWithdrawalPage,
+                  borderRadius: BorderRadius.circular(999.r),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryLight,
+                      borderRadius: BorderRadius.circular(999.r),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          hasAccount ? 'Edit'.tr : 'Add Bank / UPI'.tr,
+                          style: TextStyle(
+                            fontSize: 10.5.sp,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.deepForestGreen,
+                          ),
+                        ),
+                        SizedBox(width: 2.w),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 14.sp,
+                          color: AppColors.deepForestGreen,
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -132,13 +158,13 @@ class PayoutSheetWidget extends GetView<EarningsController> {
                 HapticFeedback.mediumImpact();
                 controller.openWithdrawalPage();
               },
-              borderRadius: BorderRadius.circular(14.r),
+              borderRadius: BorderRadius.circular(999.r),
               child: Container(
                 width: double.infinity,
-                height: 44.h,
+                height: 46.h,
                 decoration: BoxDecoration(
                   gradient: AppColors.primaryGradient,
-                  borderRadius: BorderRadius.circular(14.r),
+                  borderRadius: BorderRadius.circular(999.r),
                 ),
                 child: Center(
                   child: Row(
