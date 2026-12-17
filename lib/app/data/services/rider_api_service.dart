@@ -625,6 +625,48 @@ class RiderApiService {
     return [];
   }
 
+  Future<ApiResult> getRiderOffers({double? amount, String? vehicleType}) async {
+    try {
+      final params = <String, String>{
+        if (amount != null) 'amount': amount.toString(),
+        if (vehicleType != null && vehicleType.isNotEmpty)
+          'vehicle_type': vehicleType,
+      };
+      final uri = Uri.parse('$baseUrl/app/api/rider/offers/list')
+          .replace(queryParameters: params.isEmpty ? null : params);
+      _log('GET $uri');
+      final res = await client
+          .get(uri, headers: _headers())
+          .timeout(const Duration(seconds: 15));
+      return _parseResponse(res, endpoint: '/app/api/rider/offers/list');
+    } catch (e) {
+      _log('GET ERROR /app/api/rider/offers/list -> $e');
+      return const ApiResult(
+        success: false,
+        statusCode: 0,
+        message: 'Network error: Unable to fetch rider offers.',
+      );
+    }
+  }
+
+  Future<ApiResult> applyRiderOffer({
+    required String code,
+    required double amount,
+    String? vehicleType,
+    String? referenceId,
+    bool previewOnly = false,
+  }) {
+    return _postJson('/app/api/rider/offers/apply', {
+      'code': code,
+      'amount': amount,
+      if (vehicleType != null && vehicleType.isNotEmpty)
+        'vehicle_type': vehicleType,
+      if (referenceId != null && referenceId.isNotEmpty)
+        'reference_id': referenceId,
+      'preview_only': previewOnly,
+    });
+  }
+
   void clearSession() {
     authToken = null;
     latestProgress = null;
