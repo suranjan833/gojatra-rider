@@ -323,7 +323,7 @@ class HomeDutyHeaderWidget extends GetView<HomeController> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  hasSub ? 'Pass'.tr : 'Recharge'.tr,
+                                  hasSub ? 'Explore'.tr : 'Recharge'.tr,
                                   style: AppTypography.primaryButton.copyWith(
                                     fontSize: 11.5.sp,
                                     fontWeight: FontWeight.w800,
