@@ -6,6 +6,7 @@ class SubscriptionPlanItem {
   final double amount;
   final int durationValue;
   final String durationUnit;
+  final int durationHours;
   final int durationDays;
   final String? fromDate;
   final String? toDate;
@@ -22,6 +23,7 @@ class SubscriptionPlanItem {
     required this.amount,
     required this.durationValue,
     required this.durationUnit,
+    required this.durationHours,
     required this.durationDays,
     this.fromDate,
     this.toDate,
@@ -43,16 +45,32 @@ class SubscriptionPlanItem {
 
   double get dailyCost => durationDays > 0 ? amount / durationDays : amount;
 
+  String get rateLabel {
+    if (durationUnit == 'hours' && durationValue < 24) {
+      return '₹${amount.toStringAsFixed(0)} / $durationLabel';
+    }
+    return '₹${dailyCost.toStringAsFixed(0)}/day';
+  }
+
   factory SubscriptionPlanItem.fromJson(Map<String, dynamic> json) {
+    final durVal = int.tryParse('${json['duration_value'] ?? 1}') ?? 1;
+    final durUnit = (json['duration_unit'] ?? 'hours').toString();
+    final durDays = int.tryParse('${json['duration_days'] ?? 1}') ?? 1;
+    final durHours = int.tryParse('${json['duration_hours'] ?? ''}') ??
+        (durUnit == 'hours'
+            ? durVal
+            : (durUnit == 'months' ? durVal * 30 * 24 : durVal * 24));
+
     return SubscriptionPlanItem(
       id: int.tryParse('${json['id'] ?? 0}') ?? 0,
       planCode: (json['plan_code'] ?? '').toString(),
       vehicleType: (json['vehicle_type'] ?? '').toString(),
       vehicleName: (json['vehicle_name'] ?? 'Captain').toString(),
       amount: double.tryParse('${json['amount'] ?? 0}') ?? 0.0,
-      durationValue: int.tryParse('${json['duration_value'] ?? 1}') ?? 1,
-      durationUnit: (json['duration_unit'] ?? 'days').toString(),
-      durationDays: int.tryParse('${json['duration_days'] ?? 1}') ?? 1,
+      durationValue: durVal,
+      durationUnit: durUnit,
+      durationHours: durHours,
+      durationDays: durDays,
       fromDate: json['from_date']?.toString(),
       toDate: json['to_date']?.toString(),
       startsAt: json['starts_at']?.toString(),
@@ -80,6 +98,7 @@ class RiderSubscriptionRecord {
   final String expiresAt;
   final int remainingSeconds;
   final int remainingDays;
+  final bool isQueued;
   final String status;
 
   const RiderSubscriptionRecord({
@@ -97,19 +116,45 @@ class RiderSubscriptionRecord {
     required this.expiresAt,
     required this.remainingSeconds,
     required this.remainingDays,
+    required this.isQueued,
     required this.status,
   });
 
   bool get isActive => status == 'active' && remainingSeconds > 0;
 
   double get progressFraction {
-    if (durationDays <= 0 || !isActive) return 0.0;
+    if (!isActive) return 0.0;
+    final startDt = DateTime.tryParse(startsAt.replaceFirst(' ', 'T'));
+    final endDt = DateTime.tryParse(expiresAt.replaceFirst(' ', 'T'));
+    if (startDt != null && endDt != null) {
+      final totalSecs = endDt.difference(startDt).inSeconds;
+      if (totalSecs > 0) {
+        return (remainingSeconds / totalSecs).clamp(0.0, 1.0);
+      }
+    }
+    if (durationDays <= 0) return 0.0;
     final totalSecs = durationDays * 86400;
-    if (totalSecs <= 0) return 0.0;
     return (remainingSeconds / totalSecs).clamp(0.0, 1.0);
   }
 
+  static String formatDurationSeconds(int seconds) {
+    if (seconds <= 0) return '0m';
+    final days = seconds ~/ 86400;
+    final hours = (seconds % 86400) ~/ 3600;
+    final mins = (seconds % 3600) ~/ 60;
+    if (days > 0) {
+      return hours > 0 ? '${days}d ${hours}h' : '${days}d';
+    }
+    if (hours > 0) {
+      return mins > 0 ? '${hours}h ${mins}m' : '${hours}h';
+    }
+    return '${mins > 0 ? mins : 1}m';
+  }
+
+  String get formattedRemaining => formatDurationSeconds(remainingSeconds);
+
   factory RiderSubscriptionRecord.fromJson(Map<String, dynamic> json) {
+    final status = (json['status'] ?? 'expired').toString();
     return RiderSubscriptionRecord(
       id: int.tryParse('${json['id'] ?? 0}') ?? 0,
       subscriptionCode: (json['subscription_code'] ?? '').toString(),
@@ -126,7 +171,8 @@ class RiderSubscriptionRecord {
       remainingSeconds:
           int.tryParse('${json['remaining_seconds'] ?? 0}') ?? 0,
       remainingDays: int.tryParse('${json['remaining_days'] ?? 0}') ?? 0,
-      status: (json['status'] ?? 'expired').toString(),
+      isQueued: json['is_queued'] == true || status == 'queued',
+      status: status,
     );
   }
 }

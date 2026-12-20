@@ -8,6 +8,7 @@ import 'package:flutter_cashfree_pg_sdk/utils/cfexceptions.dart';
 import 'package:get/get.dart';
 
 import '../../../data/config/app_config.dart';
+import '../../../data/services/local_notification_service.dart';
 import '../../../data/services/rider_api_service.dart';
 import '../../home/controllers/home_controller.dart';
 import '../models/subscription_models.dart';
@@ -22,9 +23,20 @@ class SubscriptionController extends GetxController {
   final slideProgress = 0.0.obs;
   final vehicleType = ''.obs;
   final plans = <SubscriptionPlanItem>[].obs;
+  final queuedSubscriptions = <RiderSubscriptionRecord>[].obs;
   final history = <RiderSubscriptionRecord>[].obs;
   final activeSubscription = Rxn<RiderSubscriptionRecord>();
+  final overallExpiresAt = ''.obs;
+  final totalRemainingSeconds = 0.obs;
+  final expiringSoon = false.obs;
   final selectedPlanId = RxnInt();
+
+  String get formattedTotalRemaining {
+    final secs = totalRemainingSeconds.value > 0
+        ? totalRemainingSeconds.value
+        : (activeSubscription.value?.remainingSeconds ?? 0);
+    return RiderSubscriptionRecord.formatDurationSeconds(secs);
+  }
 
   SubscriptionPlanItem? get selectedPlan {
     final id = selectedPlanId.value;
@@ -95,6 +107,28 @@ class SubscriptionController extends GetxController {
         } else {
           activeSubscription.value = null;
         }
+
+        final rawQueued = myRes.data!['queued_subscriptions'];
+        if (rawQueued is List) {
+          queuedSubscriptions.assignAll(
+            rawQueued
+                .whereType<Map<String, dynamic>>()
+                .map(RiderSubscriptionRecord.fromJson)
+                .toList(),
+          );
+        } else {
+          queuedSubscriptions.clear();
+        }
+
+        overallExpiresAt.value =
+            (myRes.data!['overall_expires_at'] ??
+                    activeSubscription.value?.expiresAt ??
+                    '')
+                .toString();
+        totalRemainingSeconds.value =
+            int.tryParse('${myRes.data!['total_remaining_seconds'] ?? 0}') ??
+                (activeSubscription.value?.remainingSeconds ?? 0);
+        expiringSoon.value = myRes.data!['expiring_soon'] == true;
 
         final rawHistory = myRes.data!['history'];
         if (rawHistory is List) {
@@ -205,9 +239,15 @@ class SubscriptionController extends GetxController {
       await loadSubscriptionData();
       _syncHomeSubscriptionState();
 
+      final isQueued = verifyRes.data?['is_queued'] == true;
       AppConfig.showSuccess(
-        title: 'Subscription Activated!'.tr,
-        message: 'You can now go online and accept ride bookings.'.tr,
+        title: isQueued
+            ? 'Pass Queued (Add-on)!'.tr
+            : 'Subscription Activated!'.tr,
+        message: isQueued
+            ? 'Your new pass has been queued after your current pass ends.'
+                .tr
+            : 'You can now go online and accept ride bookings.'.tr,
       );
     } finally {
       isVerifyingPayment.value = false;
@@ -230,11 +270,23 @@ class SubscriptionController extends GetxController {
       home.hasActiveSubscription.value = isSubscribed;
       home.subscriptionStatus.value =
           isSubscribed ? 'active' : (history.isNotEmpty ? 'expired' : 'none');
+      home.queuedCount.value = queuedSubscriptions.length;
+      home.expiringSoon.value = expiringSoon.value;
       if (isSubscribed) {
         home.activeSubscriptionExpiry.value =
             activeSubscription.value?.expiresAt ?? '';
+        home.overallExpiresAt.value = overallExpiresAt.value;
+        home.totalRemainingSeconds.value = totalRemainingSeconds.value;
         home.remainingSubscriptionDays.value =
             activeSubscription.value?.remainingDays ?? 0;
+        LocalNotificationService.instance
+            .scheduleSubscriptionExpiryReminder(home.overallExpiresAt.value);
+      } else {
+        home.activeSubscriptionExpiry.value = '';
+        home.overallExpiresAt.value = '';
+        home.totalRemainingSeconds.value = 0;
+        home.remainingSubscriptionDays.value = 0;
+        LocalNotificationService.instance.cancelSubscriptionExpiryReminder();
       }
     }
   }

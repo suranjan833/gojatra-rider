@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/config/app_typography.dart';
 import '../../../../data/config/appcolor.dart';
+import '../../../subscription/models/subscription_models.dart';
 import '../../controllers/home_controller.dart';
 
 class HomeDutyHeaderWidget extends GetView<HomeController> {
@@ -187,7 +188,12 @@ class HomeDutyHeaderWidget extends GetView<HomeController> {
         Obx(() {
           final hasSub = controller.hasActiveSubscription.value;
           final isExpired = controller.subscriptionStatus.value == 'expired';
-          final daysLeft = controller.remainingSubscriptionDays.value;
+          final totalSecs = controller.totalRemainingSeconds.value;
+          final queued = controller.queuedCount.value;
+          final isSoon = controller.expiringSoon.value;
+          final timeLeft = totalSecs > 0
+              ? RiderSubscriptionRecord.formatDurationSeconds(totalSecs)
+              : '${controller.remainingSubscriptionDays.value}d';
           return GestureDetector(
             onTap: controller.openSubscriptionPage,
             child: Container(
@@ -266,8 +272,18 @@ class HomeDutyHeaderWidget extends GetView<HomeController> {
                               children: [
                                 Text(
                                   hasSub
-                                      ? 'Captain Pass Active • @days day(s) left'
-                                          .trParams({'days': '$daysLeft'})
+                                      ? (queued > 0
+                                          ? 'Captain Pass Active • @time (+@q queued)'
+                                              .trParams({
+                                              'time': timeLeft,
+                                              'q': '$queued',
+                                            })
+                                          : (isSoon
+                                              ? 'Expiring Soon • @time left'
+                                                  .trParams({'time': timeLeft})
+                                              : 'Captain Pass Active • @time left'
+                                                  .trParams(
+                                                      {'time': timeLeft})))
                                       : (isExpired
                                           ? 'Subscription Expired • Duty Locked'
                                               .tr
@@ -277,13 +293,19 @@ class HomeDutyHeaderWidget extends GetView<HomeController> {
                                   style: AppTypography.locationTitle.copyWith(
                                     fontSize: 12.sp,
                                     fontWeight: FontWeight.w800,
-                                    color: AppColors.deepForestGreen,
+                                    color: isSoon
+                                        ? const Color(0xFFB45309)
+                                        : AppColors.deepForestGreen,
                                   ),
                                 ),
                                 SizedBox(height: 1.h),
                                 Text(
                                   hasSub
-                                      ? 'Tap to view pass or renew early'.tr
+                                      ? (isSoon
+                                          ? 'Less than 2h left — tap to renew & add time'
+                                              .tr
+                                          : 'Tap to view pass or renew (add-on)'
+                                              .tr)
                                       : 'Tap to recharge via Cashfree & go online'
                                           .tr,
                                   maxLines: 1,

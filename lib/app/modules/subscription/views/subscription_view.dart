@@ -54,6 +54,10 @@ class SubscriptionView extends GetView<SubscriptionController> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _buildHeroStatusCard(),
+                        if (controller.queuedSubscriptions.isNotEmpty) ...[
+                          SizedBox(height: 16.h),
+                          _buildQueuedSection(),
+                        ],
                         SizedBox(height: 18.h),
                         _buildBenefitsStrip(),
                         SizedBox(height: 18.h),
@@ -194,23 +198,80 @@ class SubscriptionView extends GetView<SubscriptionController> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  '@days day(s) remaining'
-                      .trParams({'days': '${active.remainingDays}'}),
+                  '@time remaining'
+                      .trParams({'time': controller.formattedTotalRemaining}),
                   style: TextStyle(
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,
                   ),
                 ),
-                Text(
-                  'Expires: ${active.expiresAt}',
-                  style: TextStyle(
-                    fontSize: 10.5.sp,
-                    color: AppColors.stone,
+                Flexible(
+                  child: Text(
+                    'Expires: ${controller.overallExpiresAt.value.isNotEmpty ? controller.overallExpiresAt.value : active.expiresAt}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10.5.sp,
+                      color: AppColors.stone,
+                    ),
                   ),
                 ),
               ],
             ),
+            if (controller.queuedSubscriptions.isNotEmpty) ...[
+              SizedBox(height: 8.h),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+                decoration: BoxDecoration(
+                  color: AppColors.champagneGold.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(10.r),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Iconsax.clock, size: 14.sp, color: AppColors.champagneGold),
+                    SizedBox(width: 6.w),
+                    Expanded(
+                      child: Text(
+                        '+@count queued pass(es) will auto-start when current ends.'
+                            .trParams({'count': '${controller.queuedSubscriptions.length}'}),
+                        style: TextStyle(
+                          fontSize: 10.5.sp,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.champagneGold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ] else if (controller.expiringSoon.value) ...[
+              SizedBox(height: 8.h),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF59E0B).withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(10.r),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Iconsax.warning_2, size: 14.sp, color: const Color(0xFFFCD34D)),
+                    SizedBox(width: 6.w),
+                    Expanded(
+                      child: Text(
+                        'Less than 2 hours left! Renew now to queue next pass.'
+                            .tr,
+                        style: TextStyle(
+                          fontSize: 10.5.sp,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFFFDE68A),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ] else ...[
             Text(
               'Subscribe to a Captain pass below to unlock Duty ON and start receiving unlimited ride bookings.'
@@ -224,6 +285,83 @@ class SubscriptionView extends GetView<SubscriptionController> {
           ],
         ],
       ),
+    );
+  }
+
+  Widget _buildQueuedSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Queued Passes (Add-on)'.tr,
+          style: AppTypography.headingLarge.copyWith(
+            fontSize: 14.5.sp,
+            color: AppColors.nearBlack,
+          ),
+        ),
+        SizedBox(height: 8.h),
+        ...controller.queuedSubscriptions.map((item) {
+          return Container(
+            width: double.infinity,
+            margin: EdgeInsets.only(bottom: 8.h),
+            padding: EdgeInsets.all(12.r),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF3F8F5),
+              borderRadius: BorderRadius.circular(14.r),
+              border: Border.all(
+                color: AppColors.deepForestGreen.withValues(alpha: 0.35),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Iconsax.timer_1,
+                  size: 18.sp,
+                  color: AppColors.deepForestGreen,
+                ),
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${item.planCode} • ₹${item.amountPaid.toStringAsFixed(0)}',
+                        style: TextStyle(
+                          fontSize: 12.5.sp,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.nearBlack,
+                        ),
+                      ),
+                      Text(
+                        'Starts: ${item.startsAt}\nEnds: ${item.expiresAt}',
+                        style: TextStyle(
+                          fontSize: 10.sp,
+                          color: AppColors.softSlate,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                  decoration: BoxDecoration(
+                    color: AppColors.champagneGold.withValues(alpha: 0.25),
+                    borderRadius: BorderRadius.circular(6.r),
+                  ),
+                  child: Text(
+                    'QUEUED'.tr,
+                    style: TextStyle(
+                      fontSize: 9.5.sp,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF785A17),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }),
+      ],
     );
   }
 
@@ -431,24 +569,22 @@ class SubscriptionView extends GetView<SubscriptionController> {
                   ),
                   SizedBox(height: 3.h),
                   Text(
-                    '₹${plan.dailyCost.toStringAsFixed(0)}/day • Code: ${plan.planCode}',
+                    '${plan.rateLabel} • Code: ${plan.planCode}',
                     style: TextStyle(
                       fontSize: 11.sp,
                       color: AppColors.softSlate,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
-                  if (plan.fromDate != null && plan.toDate != null) ...[
-                    SizedBox(height: 2.h),
-                    Text(
-                      'Valid: ${plan.fromDate} → ${plan.toDate}',
-                      style: TextStyle(
-                        fontSize: 10.sp,
-                        color: AppColors.deepForestGreen,
-                        fontWeight: FontWeight.w600,
-                      ),
+                  SizedBox(height: 2.h),
+                  Text(
+                    'Starts immediately on recharge (or queues after active pass)'.tr,
+                    style: TextStyle(
+                      fontSize: 10.sp,
+                      color: AppColors.deepForestGreen,
+                      fontWeight: FontWeight.w600,
                     ),
-                  ],
+                  ),
                 ],
               ),
             ),

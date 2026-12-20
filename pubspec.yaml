@@ -44,6 +44,8 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   flutter_cashfree_pg_sdk: ^2.8.0+56
+  flutter_local_notifications: ^23.2.0
+  timezone: ^0.11.2
 
 dev_dependencies:
   flutter_test:

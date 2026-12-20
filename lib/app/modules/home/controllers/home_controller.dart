@@ -9,8 +9,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/config/app_config.dart';
 import '../../../data/config/app_typography.dart';
 import '../../../data/config/appcolor.dart';
+import '../../../data/services/local_notification_service.dart';
 import '../../../data/services/rider_api_service.dart';
 import '../../../routes/app_pages.dart';
+
+import '../../notifications/controllers/notifications_controller.dart';
+import '../../subscription/models/subscription_models.dart';
 
 class HomeController extends GetxController {
   final RiderApiService _api = RiderApiService.instance;
@@ -21,8 +25,15 @@ class HomeController extends GetxController {
   final hasCheckedSubscription = false.obs;
   final subscriptionStatus = 'none'.obs; // active | expired | none
   final activeSubscriptionExpiry = ''.obs;
+  final overallExpiresAt = ''.obs;
+  final totalRemainingSeconds = 0.obs;
+  final queuedCount = 0.obs;
+  final expiringSoon = false.obs;
+  final hasOngoingRide = false.obs;
   final remainingSubscriptionDays = 0.obs;
   bool _hasShownSubscriptionAlert = false;
+  bool _hasShownTwoHourWarning = false;
+  Timer? _expiryCheckTimer;
   final todayEarnings = 0.0.obs;
   final completedTrips = 0.obs;
   final hasActiveRide = false.obs;
@@ -51,8 +62,56 @@ class HomeController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    _startExpiryCheckTimer();
     if (_api.authToken != null && _api.authToken!.isNotEmpty) {
       refreshDashboard();
+    }
+  }
+
+  @override
+  void onClose() {
+    _expiryCheckTimer?.cancel();
+    super.onClose();
+  }
+
+  void _startExpiryCheckTimer() {
+    _expiryCheckTimer?.cancel();
+    _expiryCheckTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (!hasActiveSubscription.value || totalRemainingSeconds.value <= 0) {
+        return;
+      }
+      final nextSecs = (totalRemainingSeconds.value - 60).clamp(0, 999999999);
+      totalRemainingSeconds.value = nextSecs;
+
+      if (nextSecs <= 7200 && nextSecs > 0 && queuedCount.value == 0) {
+        if (!expiringSoon.value) {
+          expiringSoon.value = true;
+          _refreshNotificationsIfRegistered();
+        }
+        if (!_hasShownTwoHourWarning) {
+          _hasShownTwoHourWarning = true;
+          _showTwoHourExpiryWarning(nextSecs);
+        }
+      }
+
+      if (nextSecs == 0 && !hasActiveRide.value) {
+        fetchDutyStatus();
+      }
+    });
+  }
+
+  void _showTwoHourExpiryWarning(int secondsLeft) {
+    final label = RiderSubscriptionRecord.formatDurationSeconds(secondsLeft);
+    AppConfig.showWarning(
+      title: 'Captain Pass Expiring Soon'.tr,
+      message: 'Only @time left! Renew now to queue your next pass without losing time.'
+          .trParams({'time': label}),
+    );
+  }
+
+  void _refreshNotificationsIfRegistered() {
+    if (Get.isRegistered<NotificationsController>()) {
+      Get.find<NotificationsController>().loadNotifications();
     }
   }
 
@@ -470,6 +529,8 @@ class HomeController extends GetxController {
 
     hasCheckedSubscription.value = true;
     hasActiveSubscription.value = hasSub;
+    hasOngoingRide.value = data['has_ongoing_ride'] == true || hasActiveRide.value;
+    queuedCount.value = int.tryParse('${data['queued_count'] ?? 0}') ?? 0;
     subscriptionStatus.value = (data['subscription_status'] ??
             (hasSub
                 ? 'active'
@@ -483,18 +544,66 @@ class HomeController extends GetxController {
         remainingSubscriptionDays.value =
             int.tryParse('${activeSub['remaining_days'] ?? 0}') ?? 0;
       }
+      overallExpiresAt.value =
+          (data['overall_expires_at'] ?? activeSubscriptionExpiry.value)
+              .toString();
+      final totalRem = int.tryParse('${data['total_remaining_seconds'] ?? ''}') ??
+          (activeSub is Map<String, dynamic>
+              ? (int.tryParse('${activeSub['remaining_seconds'] ?? 0}') ?? 0)
+              : 0);
+      totalRemainingSeconds.value = totalRem;
+      final soon = data['expiring_soon'] == true ||
+          (totalRem > 0 && totalRem <= 7200 && queuedCount.value == 0);
+      expiringSoon.value = soon;
+
+      if (soon && !_hasShownTwoHourWarning) {
+        _hasShownTwoHourWarning = true;
+        _showTwoHourExpiryWarning(totalRem);
+      } else if (!soon) {
+        _hasShownTwoHourWarning = false;
+      }
+
+      LocalNotificationService.instance
+          .scheduleSubscriptionExpiryReminder(overallExpiresAt.value);
+
       _hasShownSubscriptionAlert = false;
     } else {
       activeSubscriptionExpiry.value = '';
+      overallExpiresAt.value = '';
+      totalRemainingSeconds.value = 0;
       remainingSubscriptionDays.value = 0;
-      isOnline.value = false;
-      if (!_hasShownSubscriptionAlert) {
-        _hasShownSubscriptionAlert = true;
-        AppConfig.showSubscriptionAlert(
-          isExpired: subscriptionStatus.value == 'expired',
-          onRechargeTap: openSubscriptionPage,
-        );
+      expiringSoon.value = false;
+      _hasShownTwoHourWarning = false;
+      LocalNotificationService.instance.cancelSubscriptionExpiryReminder();
+
+      if (!hasOngoingRide.value) {
+        isOnline.value = false;
+        if (!_hasShownSubscriptionAlert) {
+          _hasShownSubscriptionAlert = true;
+          AppConfig.showSubscriptionAlert(
+            isExpired: subscriptionStatus.value == 'expired',
+            onRechargeTap: openSubscriptionPage,
+          );
+        }
       }
+    }
+    _refreshNotificationsIfRegistered();
+  }
+
+  /// Called after an active trip completes to enforce post-ride offline if pass expired mid-trip.
+  Future<void> handleSubscriptionAfterRideEnd() async {
+    hasActiveRide.value = false;
+    hasOngoingRide.value = false;
+    await fetchDutyStatus();
+    if (!hasActiveSubscription.value) {
+      isOnline.value = false;
+      AppConfig.showSubscriptionAlert(
+        isExpired: subscriptionStatus.value == 'expired',
+        message:
+            'Your Captain Pass expired during the trip. Recharge to accept new rides.'
+                .tr,
+        onRechargeTap: openSubscriptionPage,
+      );
     }
   }
 

@@ -15,10 +15,10 @@ class SlideToPayWidget extends GetView<SubscriptionController> {
   Widget build(BuildContext context) {
     return Obx(() {
       final plan = controller.selectedPlan;
-      final busy = controller.isProcessingPayment.value ||
+      final busy =
+          controller.isProcessingPayment.value ||
           controller.isVerifyingPayment.value;
       final disabled = plan == null || busy;
-      final progress = controller.slideProgress.value;
 
       if (busy) {
         return Container(
@@ -52,7 +52,9 @@ class SlideToPayWidget extends GetView<SubscriptionController> {
                   controller.isVerifyingPayment.value
                       ? 'Verifying Payment...'.tr
                       : 'Opening Cashfree...'.tr,
-                  style: AppTypography.primaryButton.copyWith(fontSize: 14.5.sp),
+                  style: AppTypography.primaryButton.copyWith(
+                    fontSize: 14.5.sp,
+                  ),
                 ),
               ],
             ),
@@ -81,7 +83,8 @@ class SlideToPayWidget extends GetView<SubscriptionController> {
       }
 
       final label = controller.isSubscribed
-          ? 'Slide to Renew • ₹@amount'.trParams({
+          ? 'Slide to Renew (+@dur) • ₹@amount'.trParams({
+              'dur': plan.durationLabel,
               'amount': plan.amount.toStringAsFixed(0),
             })
           : 'Slide to Pay ₹@amount'.trParams({
@@ -93,124 +96,137 @@ class SlideToPayWidget extends GetView<SubscriptionController> {
           final trackWidth = constraints.maxWidth;
           final thumbSize = 48.r;
           final padding = 4.w;
-          final maxDrag = (trackWidth - thumbSize - padding * 2).clamp(1.0, 999.0);
-          final thumbLeft = padding + (maxDrag * progress);
+          final maxDrag = (trackWidth - thumbSize - padding * 2).clamp(
+            1.0,
+            999.0,
+          );
 
-          return Container(
-            width: trackWidth,
-            height: 56.h,
-            decoration: BoxDecoration(
-              gradient: AppColors.forestCharcoalGradient,
-              borderRadius: BorderRadius.circular(28.r),
-              border: Border.all(
-                color: AppColors.champagneGold.withValues(alpha: 0.55),
-                width: 1.2.w,
+          Future<void> handleDragComplete() async {
+            if (controller.slideProgress.value >= 0.70) {
+              HapticFeedback.heavyImpact();
+              controller.updateSlideProgress(1.0);
+              await controller.payWithCashfree();
+              controller.resetSlide();
+            } else {
+              HapticFeedback.lightImpact();
+              controller.resetSlide();
+            }
+          }
+
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragUpdate: disabled
+                ? null
+                : (details) {
+                    final next =
+                        controller.slideProgress.value +
+                        (details.delta.dx / maxDrag);
+                    controller.updateSlideProgress(next);
+                  },
+            onHorizontalDragEnd: disabled ? null : (_) => handleDragComplete(),
+            onHorizontalDragCancel: disabled ? null : controller.resetSlide,
+            child: Container(
+              width: trackWidth,
+              height: 56.h,
+              decoration: BoxDecoration(
+                gradient: AppColors.forestCharcoalGradient,
+                borderRadius: BorderRadius.circular(28.r),
+                border: Border.all(
+                  color: AppColors.champagneGold.withValues(alpha: 0.55),
+                  width: 1.2.w,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.forestCharcoal.withValues(alpha: 0.25),
+                    blurRadius: 16.r,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.forestCharcoal.withValues(alpha: 0.25),
-                  blurRadius: 16.r,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                // Green fill trail
-                Positioned(
-                  left: 0,
-                  top: 0,
-                  bottom: 0,
-                  width: (thumbLeft + thumbSize + padding).clamp(0.0, trackWidth),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: AppColors.primaryGradient,
-                      borderRadius: BorderRadius.circular(28.r),
-                    ),
-                  ),
-                ),
+              child: Obx(() {
+                final progress = controller.slideProgress.value;
+                final thumbLeft = padding + (maxDrag * progress);
 
-                // Centered Prompt Text
-                Opacity(
-                  opacity: (1.0 - progress * 1.4).clamp(0.0, 1.0),
-                  child: Padding(
-                    padding: EdgeInsets.only(left: 36.w, right: 16.w),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.primaryButton.copyWith(
-                              fontSize: 14.5.sp,
-                              color: Colors.white,
-                              letterSpacing: 0.2,
+                return Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // Green fill trail
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: (thumbLeft + thumbSize + padding).clamp(
+                        0.0,
+                        trackWidth,
+                      ),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: AppColors.primaryGradient,
+                          borderRadius: BorderRadius.circular(28.r),
+                        ),
+                      ),
+                    ),
+
+                    // Centered Prompt Text
+                    Opacity(
+                      opacity: (1.0 - progress * 1.4).clamp(0.0, 1.0),
+                      child: Padding(
+                        padding: EdgeInsets.only(left: 36.w, right: 16.w),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.primaryButton.copyWith(
+                                  fontSize: 14.5.sp,
+                                  color: Colors.white,
+                                  letterSpacing: 0.2,
+                                ),
+                              ),
                             ),
-                          ),
+                            SizedBox(width: 6.w),
+                            Icon(
+                              Iconsax.arrow_right_3,
+                              size: 16.sp,
+                              color: AppColors.champagneGold,
+                            ),
+                          ],
                         ),
-                        SizedBox(width: 6.w),
-                        Icon(
-                          Iconsax.arrow_right_3,
-                          size: 16.sp,
-                          color: AppColors.champagneGold,
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
 
-                // Draggable Gold Thumb
-                Positioned(
-                  left: thumbLeft,
-                  child: GestureDetector(
-                    onHorizontalDragUpdate: disabled
-                        ? null
-                        : (details) {
-                            final next =
-                                (progress * maxDrag + details.delta.dx) / maxDrag;
-                            controller.updateSlideProgress(next);
-                          },
-                    onHorizontalDragEnd: disabled
-                        ? null
-                        : (_) async {
-                            if (controller.slideProgress.value >= 0.70) {
-                              HapticFeedback.heavyImpact();
-                              controller.updateSlideProgress(1.0);
-                              await controller.payWithCashfree();
-                              controller.resetSlide();
-                            } else {
-                              HapticFeedback.lightImpact();
-                              controller.resetSlide();
-                            }
-                          },
-                    child: Container(
-                      width: thumbSize,
-                      height: thumbSize,
-                      decoration: BoxDecoration(
-                        color: AppColors.champagneGold,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.28),
-                            blurRadius: 8.r,
-                            offset: const Offset(0, 2),
+                    // Draggable Gold Thumb
+                    Positioned(
+                      left: thumbLeft,
+                      child: Container(
+                        width: thumbSize,
+                        height: thumbSize,
+                        decoration: BoxDecoration(
+                          color: AppColors.champagneGold,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.28),
+                              blurRadius: 8.r,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: Icon(
+                            Icons.double_arrow_rounded,
+                            size: 22.sp,
+                            color: AppColors.forestCharcoal,
                           ),
-                        ],
-                      ),
-                      child: Center(
-                        child: Icon(
-                          Icons.double_arrow_rounded,
-                          size: 22.sp,
-                          color: AppColors.forestCharcoal,
                         ),
                       ),
                     ),
-                  ),
-                ),
-              ],
+                  ],
+                );
+              }),
             ),
           );
         },

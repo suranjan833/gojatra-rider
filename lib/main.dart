@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app/data/config/appcolor.dart';
 import 'app/data/localization/app_localization.dart';
+import 'app/data/services/local_notification_service.dart';
 import 'app/data/services/rider_api_service.dart';
 import 'app/data/services/session_store.dart';
 import 'app/routes/app_pages.dart';
@@ -18,6 +19,7 @@ Future<void> main() async {
 
   await SessionStore.init();
   await AppLocale.load();
+  await LocalNotificationService.instance.init();
   RiderApiService.instance.authToken = SessionStore.token;
 
   final initialLocale = SessionStore.languageCode ?? AppLocale.fallback;

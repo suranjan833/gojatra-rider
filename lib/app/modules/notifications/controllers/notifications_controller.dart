@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../data/services/rider_api_service.dart';
 import '../../../routes/app_pages.dart';
 import '../../home/controllers/home_controller.dart';
+import '../../subscription/models/subscription_models.dart';
 import '../models/notification_item_model.dart';
 
 class NotificationsController extends GetxController {
@@ -59,18 +60,41 @@ class NotificationsController extends GetxController {
           ),
         );
       } else {
-        items.add(
-          NotificationItem(
-            id: 'sub_active',
-            title: 'Captain Pass Active'.tr,
-            message: '@days day(s) remaining on your active pass.'
-                .trParams({'days': '${home.remainingSubscriptionDays.value}'}),
-            timeLabel: 'Active'.tr,
-            category: NotificationCategory.subscription,
-            isRead: true,
-            actionRoute: Routes.SUBSCRIPTION,
-          ),
-        );
+        final timeLabel = home.totalRemainingSeconds.value > 0
+            ? RiderSubscriptionRecord.formatDurationSeconds(
+                home.totalRemainingSeconds.value)
+            : '${home.remainingSubscriptionDays.value}d';
+        if (home.expiringSoon.value) {
+          items.add(
+            NotificationItem(
+              id: 'sub_expiring_soon',
+              title: 'Captain Pass Expiring Soon'.tr,
+              message:
+                  'Only @time remaining on your active pass. Renew early to queue your next pass seamlessly.'
+                      .trParams({'time': timeLabel}),
+              timeLabel: '2h Alert'.tr,
+              category: NotificationCategory.subscription,
+              isRead: false,
+              actionRoute: Routes.SUBSCRIPTION,
+            ),
+          );
+        } else {
+          final queuedNote = home.queuedCount.value > 0
+              ? ' (+${home.queuedCount.value} queued)'
+              : '';
+          items.add(
+            NotificationItem(
+              id: 'sub_active',
+              title: 'Captain Pass Active'.tr,
+              message: '@time remaining on your active pass$queuedNote.'
+                  .trParams({'time': timeLabel}),
+              timeLabel: 'Active'.tr,
+              category: NotificationCategory.subscription,
+              isRead: true,
+              actionRoute: Routes.SUBSCRIPTION,
+            ),
+          );
+        }
       }
     }
 

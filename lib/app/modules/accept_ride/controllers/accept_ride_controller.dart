@@ -136,6 +136,11 @@ class AcceptRideController extends GetxController {
     await Future.delayed(const Duration(milliseconds: 700));
 
     status.value = RideRequestStatus.accepted;
+    if (Get.isRegistered<HomeController>()) {
+      final home = Get.find<HomeController>();
+      home.hasActiveRide.value = true;
+      home.hasOngoingRide.value = true;
+    }
     HapticFeedback.selectionClick();
 
     AppConfig.showSuccess(
@@ -218,6 +223,9 @@ class AcceptRideController extends GetxController {
         'amount': currentRide.value?.fareAmount.toStringAsFixed(2) ?? '0.00',
       }),
     );
+    if (Get.isRegistered<HomeController>()) {
+      Get.find<HomeController>().handleSubscriptionAfterRideEnd();
+    }
   }
 
   void openEmergencySos() {
@@ -260,6 +268,9 @@ class AcceptRideController extends GetxController {
       onConfirm: () {
         Get.back();
         status.value = RideRequestStatus.declined;
+        if (Get.isRegistered<HomeController>()) {
+          Get.find<HomeController>().handleSubscriptionAfterRideEnd();
+        }
         AppConfig.showWarning(
           title: 'Trip Cancelled'.tr,
           message: 'Trip was cancelled. Returning to duty radar.'.tr,
