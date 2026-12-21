@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../data/config/app_config.dart';
+import '../../../data/services/media_picker_service.dart';
 import '../../../data/services/rider_api_service.dart';
 import '../../../widgets/kyc_image_viewer.dart';
 
@@ -10,7 +11,6 @@ import '../../../widgets/kyc_image_viewer.dart';
 /// pick, preview, replace and upload the front and back images.
 class KycDocumentUploadController extends GetxController {
   final RiderApiService _api = RiderApiService.instance;
-  final ImagePicker _picker = ImagePicker();
 
   /// Test/simulator hook, mirrors [KycSubmissionController.imagePickerOverride].
   Future<String?> Function(ImageSource source)? imagePickerOverride;
@@ -42,21 +42,15 @@ class KycDocumentUploadController extends GetxController {
 
   RxString _slot(String side) => side == 'front' ? frontPath : backPath;
 
-  Future<String?> _pickImageSafely(ImageSource source) async {
-    if (imagePickerOverride != null) {
-      return imagePickerOverride!(source);
-    }
-    try {
-      final XFile? picked = await _picker.pickImage(
-        source: source,
-        imageQuality: 80,
-      );
-      return picked?.path;
-    } on MissingPluginException {
-      return 'simulated_capture.jpg';
-    } catch (_) {
-      return null;
-    }
+  Future<String?> _pickImageSafely(
+    ImageSource source, {
+    String title = 'Document',
+  }) {
+    return MediaPickerService.instance.pickCropAndPreview(
+      source: source,
+      title: title,
+      override: imagePickerOverride,
+    );
   }
 
   Future<void> pickSide({
@@ -64,7 +58,11 @@ class KycDocumentUploadController extends GetxController {
     required ImageSource source,
   }) async {
     HapticFeedback.selectionClick();
-    final path = await _pickImageSafely(source);
+    final sideLabel = side == 'front' ? 'Front Side'.tr : 'Back Side'.tr;
+    final path = await _pickImageSafely(
+      source,
+      title: '${docTitle.tr} — $sideLabel',
+    );
     if (path == null) {
       AppConfig.showInfo(
         title: 'Selection Cancelled'.tr,

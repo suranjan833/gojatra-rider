@@ -1,9 +1,9 @@
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../data/config/app_config.dart';
 import '../../../data/models/document_compliance_model.dart';
+import '../../../data/services/media_picker_service.dart';
 import '../../../data/services/rider_api_service.dart';
 import '../../../routes/app_pages.dart';
 
@@ -15,7 +15,6 @@ class KycDocumentsController extends GetxController {
   final kycStatus = 'pending_approval'.obs;
   final rejectionReason = ''.obs;
 
-  final ImagePicker _picker = ImagePicker();
   Future<String?> Function(ImageSource source)? imagePickerOverride;
 
   bool get needsResubmission =>
@@ -55,21 +54,15 @@ class KycDocumentsController extends GetxController {
     }
   }
 
-  Future<String?> _pickImageSafely(ImageSource source) async {
-    if (imagePickerOverride != null) {
-      return imagePickerOverride!(source);
-    }
-    try {
-      final XFile? picked = await _picker.pickImage(
-        source: source,
-        imageQuality: 80,
-      );
-      return picked?.path;
-    } on MissingPluginException {
-      return 'simulated_capture.jpg';
-    } catch (_) {
-      return null;
-    }
+  Future<String?> _pickImageSafely(
+    ImageSource source, {
+    String title = 'Document',
+  }) {
+    return MediaPickerService.instance.pickCropAndPreview(
+      source: source,
+      title: title,
+      override: imagePickerOverride,
+    );
   }
 
   Future<void> uploadDocument(
@@ -95,7 +88,10 @@ class KycDocumentsController extends GetxController {
       return;
     }
 
-    final path = await _pickImageSafely(source);
+    final path = await _pickImageSafely(
+      source,
+      title: doc?.title ?? docId.toUpperCase(),
+    );
     if (path == null) return;
 
     isUploading.value = true;

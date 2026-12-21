@@ -1,4 +1,4 @@
-name: gojatrarider
+﻿name: gojatrarider
 description: "A new Flutter project."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.0.1+001
+version: 0.0.2+2
 
 environment:
   sdk: ^3.14.0
@@ -46,6 +46,8 @@ dependencies:
   flutter_cashfree_pg_sdk: ^2.8.0+56
   flutter_local_notifications: ^23.2.0
   timezone: ^0.11.2
+  image_cropper: ^14.1.0
+  permission_handler: ^13.1.1
 
 dev_dependencies:
   flutter_test:
@@ -99,4 +101,5 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
 

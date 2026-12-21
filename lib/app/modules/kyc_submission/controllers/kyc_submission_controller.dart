@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../data/config/app_config.dart';
+import '../../../data/services/media_picker_service.dart';
 import '../../../data/services/rider_api_service.dart';
 import '../../../routes/app_pages.dart';
 import '../../../widgets/kyc_image_viewer.dart';
@@ -64,7 +65,6 @@ class KycSubmissionController extends GetxController {
   final rejectionReason = ''.obs;
   final otherImages = <OtherKycImageItem>[].obs;
 
-  final ImagePicker _picker = ImagePicker();
   Future<String?> Function(ImageSource source)? imagePickerOverride;
 
   final List<KycDocRequirement> requiredDocs = [
@@ -173,26 +173,23 @@ class KycSubmissionController extends GetxController {
     }
   }
 
-  Future<String?> _pickImageSafely(ImageSource source) async {
-    if (imagePickerOverride != null) {
-      return imagePickerOverride!(source);
-    }
-    try {
-      final XFile? picked = await _picker.pickImage(
-        source: source,
-        imageQuality: 80,
-      );
-      return picked?.path;
-    } on MissingPluginException {
-      return 'simulated_capture.jpg';
-    } catch (_) {
-      return null;
-    }
+  Future<String?> _pickImageSafely(
+    ImageSource source, {
+    String title = 'Document',
+  }) {
+    return MediaPickerService.instance.pickCropAndPreview(
+      source: source,
+      title: title,
+      override: imagePickerOverride,
+    );
   }
 
   Future<void> captureSelfie() async {
     HapticFeedback.mediumImpact();
-    final path = await _pickImageSafely(ImageSource.camera);
+    final path = await _pickImageSafely(
+      ImageSource.camera,
+      title: 'Live Selfie'.tr,
+    );
     if (path == null) {
       AppConfig.showInfo(
         title: 'Selfie Cancelled'.tr,
@@ -270,7 +267,7 @@ class KycSubmissionController extends GetxController {
     if (doc == null) return;
 
     final pickedSource = source ?? ImageSource.gallery;
-    final path = await _pickImageSafely(pickedSource);
+    final path = await _pickImageSafely(pickedSource, title: doc.title);
     if (path == null) return;
 
     uploadingDocId.value = docId;
@@ -304,7 +301,7 @@ class KycSubmissionController extends GetxController {
     HapticFeedback.selectionClick();
     final cleanLabel =
         label.trim().isEmpty ? 'Other Document'.tr : label.trim();
-    final path = await _pickImageSafely(source);
+    final path = await _pickImageSafely(source, title: cleanLabel);
     if (path == null) {
       AppConfig.showError(
         title: 'Image Picker Error'.tr,
