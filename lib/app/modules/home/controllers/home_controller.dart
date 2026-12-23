@@ -51,9 +51,11 @@ class HomeController extends GetxController {
   static const double testMadhyamgramLng = 88.4526;
   final currentLat = testMadhyamgramLat.obs;
   final currentLng = testMadhyamgramLng.obs;
+  final demoModeEnabled = true.obs;
   String _profilePhone = '';
 
   bool get isDemoCaptain {
+    if (!demoModeEnabled.value) return false;
     final stored = (SessionStore.phone ?? '').replaceAll(RegExp(r'\D'), '');
     final prof = _profilePhone.replaceAll(RegExp(r'\D'), '');
     return stored.endsWith('2222222222') || prof.endsWith('2222222222');
@@ -347,6 +349,9 @@ class HomeController extends GetxController {
     if (!res.success || res.data == null) return;
 
     isOnline.value = res.data!['is_online'] == true;
+    if (res.data!.containsKey('demo_mode')) {
+      demoModeEnabled.value = res.data!['demo_mode'] == true;
+    }
     kycStatus.value = res.data!['kyc_status']?.toString() ?? kycStatus.value;
     isDocumentsValid.value = kycStatus.value == 'approved';
 
@@ -367,6 +372,10 @@ class HomeController extends GetxController {
 
     final profile = res.data!['profile'] as Map<String, dynamic>?;
     final stats = res.data!['stats'] as Map<String, dynamic>?;
+
+    if (res.data!.containsKey('demo_mode')) {
+      demoModeEnabled.value = res.data!['demo_mode'] == true;
+    }
 
     if (profile != null) {
       _profilePhone = (profile['phone'] ?? '').toString();
@@ -805,6 +814,9 @@ class HomeController extends GetxController {
       }
 
       isOnline.value = res.data?['is_online'] == true;
+      if (res.data != null && res.data!.containsKey('demo_mode')) {
+        demoModeEnabled.value = res.data!['demo_mode'] == true;
+      }
       final limit = res.data?['duty_limit'];
       if (limit is Map<String, dynamic>) {
         isDutyLimitReached.value = limit['limit_reached'] == true;
@@ -1277,6 +1289,9 @@ class HomeController extends GetxController {
       }
       selectedOfflineReason.value = reason;
       isOnline.value = res.data?['is_online'] == true;
+      if (res.data != null && res.data!.containsKey('demo_mode')) {
+        demoModeEnabled.value = res.data!['demo_mode'] == true;
+      }
       AppConfig.showInfo(
         title: 'Duty Offline'.tr,
         message: 'Shift paused: @reason'.trParams({'reason': reason}),
