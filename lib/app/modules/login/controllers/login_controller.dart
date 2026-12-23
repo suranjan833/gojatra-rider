@@ -31,8 +31,10 @@ class LoginController extends GetxController {
   final dobController = TextEditingController();
   final emergencyPhoneController = TextEditingController();
   final vehicleRegController = TextEditingController();
+  final vehicleModelController = TextEditingController();
   final selectedVehicleType = VehicleServiceType.bike.obs;
   final selectedVehicleSlug = ''.obs;
+  final selectedVehicleSubType = ''.obs;
   final isLoadingCategories = false.obs;
   final vehicleCategories = <VehicleCategoryItem>[].obs;
 
@@ -141,6 +143,7 @@ class LoginController extends GetxController {
     dobController.dispose();
     emergencyPhoneController.dispose();
     vehicleRegController.dispose();
+    vehicleModelController.dispose();
     super.onClose();
   }
 
@@ -298,10 +301,37 @@ class LoginController extends GetxController {
     Get.offAllNamed(Routes.BOTTOM_NAV);
   }
 
+  bool get isBikeCategorySelected {
+    final slug = selectedVehicleSlug.value.toLowerCase();
+    return slug.contains('bike');
+  }
+
+  bool get isCabCategorySelected {
+    final slug = selectedVehicleSlug.value.toLowerCase();
+    return slug.contains('cab') ||
+        slug.contains('mini') ||
+        slug.contains('sedan') ||
+        slug.contains('premier') ||
+        slug.contains('ac') ||
+        slug.contains('intercity') ||
+        slug.contains('corporate');
+  }
+
+  List<String> get availableSubTypes {
+    if (isBikeCategorySelected) {
+      return const ['Motorcycle', 'Scooty', 'Electric (EV)'];
+    }
+    if (isCabCategorySelected) {
+      return const ['AC', 'Non-AC'];
+    }
+    return const [];
+  }
+
   void selectVehicleType(VehicleServiceType type) {
     HapticFeedback.selectionClick();
     selectedVehicleType.value = type;
     selectedVehicleSlug.value = type.name;
+    _syncDefaultSubType();
   }
 
   void selectVehicleCategory(VehicleCategoryItem item) {
@@ -320,6 +350,31 @@ class LoginController extends GetxController {
     if (matched != null) {
       selectedVehicleType.value = matched;
     }
+    _syncDefaultSubType();
+  }
+
+  void _syncDefaultSubType() {
+    final options = availableSubTypes;
+    if (options.isEmpty) {
+      selectedVehicleSubType.value = '';
+      return;
+    }
+    final slug = selectedVehicleSlug.value.toLowerCase();
+    if (isCabCategorySelected) {
+      selectedVehicleSubType.value =
+          (slug.contains('ac') && !slug.contains('non_ac')) ||
+                  slug.contains('sedan') ||
+                  slug.contains('premier')
+              ? 'AC'
+              : 'Non-AC';
+    } else {
+      selectedVehicleSubType.value = options.first;
+    }
+  }
+
+  void selectVehicleSubType(String subType) {
+    HapticFeedback.selectionClick();
+    selectedVehicleSubType.value = subType;
   }
 
   Future<void> submitSignUp() async {
@@ -328,6 +383,7 @@ class LoginController extends GetxController {
     final dob = dobController.text.trim();
     final emergency = emergencyPhoneController.text.replaceAll(RegExp(r'\D'), '');
     final vehicleReg = vehicleRegController.text.trim().toUpperCase();
+    final vehicleModel = vehicleModelController.text.trim();
 
     if (fullName.length < 2) {
       AppConfig.showError(
@@ -357,6 +413,13 @@ class LoginController extends GetxController {
       );
       return;
     }
+    if (vehicleModel.length < 2) {
+      AppConfig.showError(
+        title: 'Vehicle Name Required'.tr,
+        message: 'Please enter your vehicle name / model (e.g. Activa, Dzire).'.tr,
+      );
+      return;
+    }
     if (vehicleReg.length < 4) {
       AppConfig.showError(
         title: 'Vehicle Number Required'.tr,
@@ -366,12 +429,16 @@ class LoginController extends GetxController {
     }
 
     isLoading.value = true;
+    final sub = selectedVehicleSubType.value;
+    final combinedModel = sub.isNotEmpty ? '$vehicleModel · $sub' : vehicleModel;
     final res = await _api.registerProfile(
       fullName: fullName,
       dob: dob,
       emergencyContact: emergency,
       vehicleType: selectedVehicleSlug.value,
       vehicleNumber: vehicleReg,
+      vehicleModel: combinedModel,
+      vehicleSubType: sub,
     );
     isLoading.value = false;
 

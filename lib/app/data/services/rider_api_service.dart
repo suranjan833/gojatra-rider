@@ -291,6 +291,8 @@ class RiderApiService {
     required String emergencyContact,
     required String vehicleType,
     required String vehicleNumber,
+    String? vehicleModel,
+    String? vehicleSubType,
   }) async {
     final res = await _postJson('/app/api/rider/auth/register_profile', {
       'full_name': fullName,
@@ -298,6 +300,10 @@ class RiderApiService {
       'emergency_contact': emergencyContact,
       'vehicle_type': vehicleType,
       'vehicle_number': vehicleNumber,
+      if (vehicleModel != null && vehicleModel.trim().isNotEmpty)
+        'vehicle_model': vehicleModel.trim(),
+      if (vehicleSubType != null && vehicleSubType.trim().isNotEmpty)
+        'vehicle_subtype': vehicleSubType.trim(),
     });
     if (res.success && res.data?['progress'] is Map<String, dynamic>) {
       latestProgress = res.data!['progress'] as Map<String, dynamic>;

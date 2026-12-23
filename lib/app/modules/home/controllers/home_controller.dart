@@ -122,6 +122,9 @@ class HomeController extends GetxController {
     ]);
   }
 
+  final dutyLimitRemaining = ''.obs;
+  final isDutyLimitReached = false.obs;
+
   Future<void> fetchDutyStatus() async {
     if (_api.authToken == null || _api.authToken!.isEmpty) return;
     final res = await _api.getDutyStatus();
@@ -130,6 +133,12 @@ class HomeController extends GetxController {
     isOnline.value = res.data!['is_online'] == true;
     kycStatus.value = res.data!['kyc_status']?.toString() ?? kycStatus.value;
     isDocumentsValid.value = kycStatus.value == 'approved';
+
+    final limit = res.data!['duty_limit'];
+    if (limit is Map<String, dynamic>) {
+      isDutyLimitReached.value = limit['limit_reached'] == true;
+      dutyLimitRemaining.value = (limit['formatted_remaining'] ?? '').toString();
+    }
 
     if (res.data!.containsKey('has_active_subscription')) {
       _applySubscriptionPayload(res.data!);
@@ -508,6 +517,11 @@ class HomeController extends GetxController {
       }
 
       isOnline.value = res.data?['is_online'] == true;
+      final limit = res.data?['duty_limit'];
+      if (limit is Map<String, dynamic>) {
+        isDutyLimitReached.value = limit['limit_reached'] == true;
+        dutyLimitRemaining.value = (limit['formatted_remaining'] ?? '').toString();
+      }
       if (res.data?.containsKey('has_active_subscription') == true) {
         _applySubscriptionPayload(res.data!);
       }

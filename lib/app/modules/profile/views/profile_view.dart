@@ -115,7 +115,7 @@ class ProfileView extends GetView<ProfileController> {
                   icon: Iconsax.headphone,
                   iconColor: AppColors.deepForestGreen,
                   onTap: () {
-                    Get.snackbar('Support'.tr, '24/7 Captain Support Desk: 1800-GO-JATRA'.tr);
+                    Get.snackbar('Support'.tr, '24/7 Captain Support & Grievance: 9088188440'.tr);
                   },
                 ),
                 const Divider(color: AppColors.stone, height: 1),

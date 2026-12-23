@@ -198,6 +198,61 @@ class SignupFormWidget extends GetView<LoginController> {
         }),
         SizedBox(height: 16.h),
 
+        Obx(() {
+          final subOptions = controller.availableSubTypes;
+          if (subOptions.isEmpty) return const SizedBox.shrink();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildLabel(
+                controller.isBikeCategorySelected
+                    ? 'Two-Wheeler Type *'.tr
+                    : 'Cab AC / Variant *'.tr,
+              ),
+              Wrap(
+                spacing: 8.w,
+                runSpacing: 8.h,
+                children: subOptions.map((opt) {
+                  final isSelected = controller.selectedVehicleSubType.value == opt;
+                  return InkWell(
+                    onTap: () => controller.selectVehicleSubType(opt),
+                    borderRadius: BorderRadius.circular(12.r),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 9.h),
+                      decoration: BoxDecoration(
+                        color: isSelected ? AppColors.deepForestGreen : AppColors.softWhite,
+                        borderRadius: BorderRadius.circular(12.r),
+                        border: Border.all(
+                          color: isSelected ? AppColors.deepForestGreen : AppColors.warmBeige,
+                        ),
+                      ),
+                      child: Text(
+                        opt.tr,
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w700,
+                          color: isSelected ? Colors.white : AppColors.nearBlack,
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+              SizedBox(height: 16.h),
+            ],
+          );
+        }),
+
+        _buildLabel('Vehicle Name / Model *'.tr),
+        _buildInputField(
+          controller: controller.vehicleModelController,
+          hint: 'e.g. Honda Activa / Maruti Dzire'.tr,
+          icon: Iconsax.car,
+          textCapitalization: TextCapitalization.words,
+        ),
+        SizedBox(height: 16.h),
+
         _buildLabel('Vehicle Registration Number *'.tr),
         _buildInputField(
           controller: controller.vehicleRegController,
