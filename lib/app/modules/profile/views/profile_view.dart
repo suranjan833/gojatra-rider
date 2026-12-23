@@ -9,6 +9,10 @@ import '../../../data/config/appcolor.dart';
 import '../../../data/localization/app_localization.dart';
 import '../../../routes/app_pages.dart';
 import '../controllers/profile_controller.dart';
+import '../controllers/captain_terms_controller.dart';
+import '../controllers/insurance_coverage_controller.dart';
+import 'captain_terms_view.dart';
+import 'insurance_coverage_view.dart';
 import 'widgets/profile_header_card_widget.dart';
 
 class ProfileView extends GetView<ProfileController> {
@@ -65,6 +69,19 @@ class ProfileView extends GetView<ProfileController> {
                 ),
                 const Divider(color: AppColors.stone, height: 1),
                 _buildMenuItem(
+                  title: 'Insurance & Coverage'.tr,
+                  subtitle: '₹5L Health · ₹10L Personal Accident Cover'.tr,
+                  icon: Iconsax.health,
+                  iconColor: AppColors.deepForestGreen,
+                  onTap: () {
+                    Get.lazyPut<InsuranceCoverageController>(
+                      () => InsuranceCoverageController(),
+                    );
+                    Get.to(() => const InsuranceCoverageView());
+                  },
+                ),
+                const Divider(color: AppColors.stone, height: 1),
+                _buildMenuItem(
                   title: 'Safety Centre & SOS'.tr,
                   subtitle: 'Emergency hotline, trusted contacts & incident reports'.tr,
                   icon: Iconsax.shield_tick,
@@ -108,7 +125,10 @@ class ProfileView extends GetView<ProfileController> {
                   icon: Iconsax.info_circle,
                   iconColor: AppColors.softSlate,
                   onTap: () {
-                    Get.snackbar('Policies'.tr, 'GO JATRA Captain Operational Policy v2.4'.tr);
+                    Get.lazyPut<CaptainTermsController>(
+                      () => CaptainTermsController(),
+                    );
+                    Get.to(() => const CaptainTermsView());
                   },
                 ),
               ]),

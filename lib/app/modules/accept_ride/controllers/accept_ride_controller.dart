@@ -64,28 +64,30 @@ class AcceptRideController extends GetxController {
       return;
     }
 
+    final clampedTimeout = ride.timeoutSeconds.clamp(15, 59);
     status.value = RideRequestStatus.incoming;
-    remainingSeconds.value = ride.timeoutSeconds;
+    remainingSeconds.value = clampedTimeout;
     timerProgress.value = 1.0;
     isNavigating.value = false;
     swipeProgress.value = 0.0;
     waitSeconds.value = 0;
 
-    _startTimer();
+    _startTimer(clampedTimeout);
   }
 
-  void _startTimer() {
-    final totalDuration = currentRide.value?.timeoutSeconds ?? 20;
+  void _startTimer([int? durationSeconds]) {
+    final totalDuration = (durationSeconds ?? currentRide.value?.timeoutSeconds ?? 59).clamp(15, 59);
+    var remainingMs = totalDuration * 1000;
     _countdownTimer = Timer.periodic(const Duration(milliseconds: 100), (timer) {
-      final newRemainingMs = (remainingSeconds.value * 1000) - 100;
-      if (newRemainingMs <= 0) {
+      remainingMs -= 100;
+      if (remainingMs <= 0) {
         timer.cancel();
         remainingSeconds.value = 0;
         timerProgress.value = 0.0;
         _onTimeExpired();
       } else {
-        remainingSeconds.value = (newRemainingMs / 1000).ceil();
-        timerProgress.value = (newRemainingMs / (totalDuration * 1000)).clamp(0.0, 1.0);
+        remainingSeconds.value = (remainingMs / 1000).ceil();
+        timerProgress.value = (remainingMs / (totalDuration * 1000)).clamp(0.0, 1.0);
       }
     });
   }

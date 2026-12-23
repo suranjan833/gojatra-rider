@@ -477,6 +477,16 @@ class HomeController extends GetxController {
     try {
       final res = await _api.toggleDuty(wantOnline);
       if (!res.success) {
+        if (res.data?['duty_limit_reached'] == true) {
+          isOnline.value = false;
+          AppConfig.showError(
+            title: '12-Hour Safety Limit'.tr,
+            message: res.message.isNotEmpty
+                ? res.message
+                : 'You have completed 12 hours of duty today. Please rest until midnight.'.tr,
+          );
+          return;
+        }
         if (res.data?['subscription_required'] == true ||
             res.statusCode == 403 &&
                 res.message.toLowerCase().contains('subscription')) {

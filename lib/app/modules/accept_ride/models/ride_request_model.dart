@@ -46,7 +46,7 @@ class RideRequestModel {
     required this.otp,
     this.isSurge = false,
     this.surgeMultiplier = 1.0,
-    this.timeoutSeconds = 20,
+    this.timeoutSeconds = 59,
   });
 
   factory RideRequestModel.fromJson(Map<String, dynamic> json) {
@@ -79,7 +79,7 @@ class RideRequestModel {
       surgeMultiplier:
           double.tryParse('${json['surge_multiplier'] ?? 1.0}') ?? 1.0,
       timeoutSeconds:
-          int.tryParse('${json['timeout_seconds'] ?? 20}') ?? 20,
+          (int.tryParse('${json['timeout_seconds'] ?? 59}') ?? 59).clamp(15, 59),
     );
   }
 }
