@@ -69,6 +69,30 @@ class HomeView extends GetView<HomeController> {
                       ),
                       SizedBox(width: 8.w),
                       InkWell(
+                        onTap: () => controller.openWalletSheet(),
+                        borderRadius: BorderRadius.circular(14.r),
+                        child: Container(
+                          width: 40.r,
+                          height: 40.r,
+                          decoration: BoxDecoration(
+                            color: AppColors.softWhite.withValues(alpha: 0.9),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.warmBeige,
+                              width: 1.w,
+                            ),
+                          ),
+                          child: Center(
+                            child: Icon(
+                              Iconsax.wallet_3,
+                              size: 20.sp,
+                              color: AppColors.deepForestGreen,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 8.w),
+                      InkWell(
                         onTap: () => Get.toNamed(Routes.NOTIFICATIONS),
                         borderRadius: BorderRadius.circular(14.r),
                         child: Container(
@@ -193,35 +217,37 @@ class HomeView extends GetView<HomeController> {
                     SizedBox(height: 14.h),
 
                     // Stats Row
-                    Row(
-                      children: [
-                        Expanded(
-                          child: CaptainStatItemWidget(
-                            label: 'Completed'.tr,
-                            value: '@count trips'.trParams({
-                              'count': '${controller.completedTrips.value}',
-                            }),
-                            icon: Iconsax.car,
+                    Obx(
+                      () => Row(
+                        children: [
+                          Expanded(
+                            child: CaptainStatItemWidget(
+                              label: 'Completed'.tr,
+                              value: '@count trips'.trParams({
+                                'count': '${controller.completedTrips.value}',
+                              }),
+                              icon: Iconsax.car,
+                            ),
                           ),
-                        ),
-                        Container(width: 1.w, height: 32.h, color: AppColors.warmBeige),
-                        Expanded(
-                          child: CaptainStatItemWidget(
-                            label: 'Rating'.tr,
-                            value: '${controller.captainRating.value} ★',
-                            icon: Icons.star_rounded,
-                            iconColor: const Color(0xFFD97706),
+                          Container(width: 1.w, height: 32.h, color: AppColors.warmBeige),
+                          Expanded(
+                            child: CaptainStatItemWidget(
+                              label: 'Rating'.tr,
+                              value: '${controller.captainRating.value} ★',
+                              icon: Icons.star_rounded,
+                              iconColor: const Color(0xFFD97706),
+                            ),
                           ),
-                        ),
-                        Container(width: 1.w, height: 32.h, color: AppColors.warmBeige),
-                        Expanded(
-                          child: CaptainStatItemWidget(
-                            label: 'Acceptance'.tr,
-                            value: controller.acceptanceRate.value,
-                            icon: Iconsax.tick_circle,
+                          Container(width: 1.w, height: 32.h, color: AppColors.warmBeige),
+                          Expanded(
+                            child: CaptainStatItemWidget(
+                              label: 'Acceptance'.tr,
+                              value: controller.acceptanceRate.value,
+                              icon: Iconsax.tick_circle,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ],
                 ),

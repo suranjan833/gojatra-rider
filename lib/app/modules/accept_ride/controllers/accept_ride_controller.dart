@@ -548,7 +548,8 @@ class AcceptRideController extends GetxController {
       await home.handleSubscriptionAfterRideEnd();
       await home.refreshDashboard();
     }
-    Future.delayed(const Duration(milliseconds: 1200), () {
+    Future.delayed(const Duration(milliseconds: 900), () {
+      final completedRide = currentRide.value;
       if (Get.currentRoute == Routes.ACCEPT_RIDE) {
         Get.until(
           (route) => route.settings.name == Routes.HOME || route.isFirst,
@@ -557,10 +558,158 @@ class AcceptRideController extends GetxController {
       AppConfig.showSuccess(
         title: 'Trip Completed Successfully'.tr,
         message: '₹@amount earned. Added to your daily balance.'.trParams({
-          'amount': currentRide.value?.fareAmount.toStringAsFixed(2) ?? '0.00',
+          'amount': completedRide?.fareAmount.toStringAsFixed(2) ?? '0.00',
         }),
       );
+      if (rideId > 0) {
+        _openRatePassengerDialog(
+          rideId: rideId,
+          passengerName: completedRide?.passengerName ?? 'Passenger',
+        );
+      }
     });
+  }
+
+  void _openRatePassengerDialog({
+    required int rideId,
+    required String passengerName,
+  }) {
+    final selectedStars = 5.obs;
+    final reviewCtrl = TextEditingController();
+    final submitting = false.obs;
+
+    Get.dialog(
+      Builder(
+        builder: (dialogContext) => Dialog(
+          backgroundColor: AppColors.warmIvory,
+          insetPadding: EdgeInsets.symmetric(horizontal: 24.w),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22.r),
+            side: BorderSide(color: AppColors.warmBeige, width: 1.2.w),
+          ),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 16.h),
+            child: Obx(() {
+              final stars = selectedStars.value;
+              final busy = submitting.value;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Rate Passenger'.tr,
+                    style: AppTypography.headingLarge.copyWith(
+                      fontSize: 17.sp,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.deepForestGreen,
+                    ),
+                  ),
+                  SizedBox(height: 4.h),
+                  Text(
+                    'How was your trip with $passengerName?'.tr,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      color: AppColors.softSlate,
+                    ),
+                  ),
+                  SizedBox(height: 12.h),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(5, (i) {
+                      final val = i + 1;
+                      final filled = val <= stars;
+                      return IconButton(
+                        onPressed: busy ? null : () => selectedStars.value = val,
+                        icon: Icon(
+                          filled
+                              ? Icons.star_rounded
+                              : Icons.star_outline_rounded,
+                          size: 32.sp,
+                          color: filled
+                              ? const Color(0xFFF59E0B)
+                              : AppColors.warmBeige,
+                        ),
+                      );
+                    }),
+                  ),
+                  TextField(
+                    controller: reviewCtrl,
+                    maxLines: 2,
+                    enabled: !busy,
+                    decoration: InputDecoration(
+                      hintText: 'Optional feedback about passenger...'.tr,
+                      filled: true,
+                      fillColor: AppColors.softWhite,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 14.h),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: busy
+                              ? null
+                              : () => Navigator.of(dialogContext).pop(),
+                          child: Text('Skip'.tr),
+                        ),
+                      ),
+                      SizedBox(width: 10.w),
+                      Expanded(
+                        flex: 2,
+                        child: ElevatedButton(
+                          onPressed: busy
+                              ? null
+                              : () async {
+                                  submitting.value = true;
+                                  try {
+                                    await RiderApiService.instance
+                                        .ratePassenger(
+                                      rideId: rideId,
+                                      rating: selectedStars.value,
+                                      review: reviewCtrl.text,
+                                    );
+                                    if (dialogContext.mounted) {
+                                      Navigator.of(dialogContext).pop();
+                                    }
+                                    AppConfig.showSuccess(
+                                      title: 'Thank You!'.tr,
+                                      message:
+                                          'Passenger rating submitted.'.tr,
+                                    );
+                                  } finally {
+                                    submitting.value = false;
+                                  }
+                                },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.deepForestGreen,
+                          ),
+                          child: busy
+                              ? SizedBox(
+                                  width: 16.r,
+                                  height: 16.r,
+                                  child: const CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : Text(
+                                  'Submit'.tr,
+                                  style: const TextStyle(color: Colors.white),
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            }),
+          ),
+        ),
+      ),
+    );
   }
 
   void openEmergencySos() {

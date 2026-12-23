@@ -274,7 +274,15 @@ class HomeDutyHeaderWidget extends GetView<HomeController> {
                                 Text(
                                   hasSub
                                       ? (isTrial
-                                          ? 'Free Trial Active • Duty Unlocked'.tr
+                                          ? (controller.isOnline.value
+                                              ? (queued > 0
+                                                  ? 'Duty On • Trial Ongoing (+@q queued)'
+                                                      .trParams({'q': '$queued'})
+                                                  : 'Duty On • Trial Ongoing'.tr)
+                                              : (queued > 0
+                                                  ? 'Duty Off • Trial Ongoing (+@q queued)'
+                                                      .trParams({'q': '$queued'})
+                                                  : 'Duty Off • Trial Ongoing'.tr))
                                           : (queued > 0
                                               ? 'Captain Pass Active • @time (+@q queued)'
                                                   .trParams({
@@ -305,7 +313,7 @@ class HomeDutyHeaderWidget extends GetView<HomeController> {
                                 Text(
                                   hasSub
                                       ? (isTrial
-                                          ? 'Free trial enabled — go online anytime'
+                                          ? 'Tap to view active trial, queued or buy passes'
                                               .tr
                                           : (isSoon
                                               ? 'Less than 2h left — tap to renew & add time'

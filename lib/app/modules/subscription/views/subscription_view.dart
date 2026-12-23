@@ -82,12 +82,14 @@ class SubscriptionView extends GetView<SubscriptionController> {
   Widget _buildHeroStatusCard() {
     final active = controller.activeSubscription.value;
     final hasActive = active != null && active.isActive;
+    final isTrial = controller.isFreeTrialActive.value && !hasActive;
+    final unlocked = hasActive || isTrial;
 
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(18.r),
+      padding: EdgeInsets.all(20.r),
       decoration: BoxDecoration(
-        gradient: hasActive
+        gradient: unlocked
             ? AppColors.forestCharcoalGradient
             : const LinearGradient(
                 colors: [Color(0xFF282D2A), Color(0xFF171A18)],
@@ -96,12 +98,12 @@ class SubscriptionView extends GetView<SubscriptionController> {
               ),
         borderRadius: BorderRadius.circular(22.r),
         border: Border.all(
-          color: AppColors.champagneGold.withValues(alpha: hasActive ? 0.5 : 0.25),
-          width: 1.2,
+          color: AppColors.champagneGold.withValues(alpha: unlocked ? 0.65 : 0.25),
+          width: 1.4,
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.deepForestGreen.withValues(alpha: 0.2),
+            color: AppColors.deepForestGreen.withValues(alpha: 0.22),
             blurRadius: 18.r,
             offset: const Offset(0, 6),
           ),
@@ -113,16 +115,18 @@ class SubscriptionView extends GetView<SubscriptionController> {
           Row(
             children: [
               Container(
-                width: 40.r,
-                height: 40.r,
+                width: 44.r,
+                height: 44.r,
                 decoration: BoxDecoration(
-                  color: AppColors.champagneGold.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(12.r),
+                  color: AppColors.champagneGold.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(14.r),
                 ),
                 child: Center(
                   child: Icon(
-                    hasActive ? Iconsax.crown_1 : Iconsax.lock_1,
-                    size: 20.sp,
+                    isTrial
+                        ? Iconsax.star_1
+                        : (hasActive ? Iconsax.crown_1 : Iconsax.lock_1),
+                    size: 22.sp,
                     color: AppColors.champagneGold,
                   ),
                 ),
@@ -133,25 +137,29 @@ class SubscriptionView extends GetView<SubscriptionController> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      hasActive
-                          ? 'ACTIVE CAPTAIN PASS'.tr
-                          : 'DUTY & BOOKINGS LOCKED'.tr,
+                      isTrial
+                          ? 'FREE TRIAL ONGOING'.tr
+                          : (hasActive
+                              ? 'ACTIVE CAPTAIN PASS'.tr
+                              : 'DUTY & BOOKINGS LOCKED'.tr),
                       style: TextStyle(
-                        fontSize: 10.sp,
+                        fontSize: 10.5.sp,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.1,
                         color: AppColors.champagneGold,
                       ),
                     ),
-                    SizedBox(height: 2.h),
+                    SizedBox(height: 3.h),
                     Text(
-                      hasActive
-                          ? '${active.vehicleName} • ${active.planCode}'
-                          : (controller.history.isNotEmpty
-                              ? 'Your Subscription Expired'.tr
-                              : 'No Active Subscription'.tr),
+                      isTrial
+                          ? 'Free Trial Period Active'.tr
+                          : (hasActive
+                              ? '${active.vehicleName} • ${active.planCode}'
+                              : (controller.history.isNotEmpty
+                                  ? 'Your Subscription Expired'.tr
+                                  : 'No Active Subscription'.tr)),
                       style: TextStyle(
-                        fontSize: 16.sp,
+                        fontSize: 17.sp,
                         fontWeight: FontWeight.w800,
                         color: Colors.white,
                       ),
@@ -160,19 +168,19 @@ class SubscriptionView extends GetView<SubscriptionController> {
                 ),
               ),
               Container(
-                padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
+                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
                 decoration: BoxDecoration(
-                  color: hasActive
-                      ? AppColors.freshGreen.withValues(alpha: 0.22)
+                  color: unlocked
+                      ? AppColors.freshGreen.withValues(alpha: 0.25)
                       : AppColors.error.withValues(alpha: 0.22),
                   borderRadius: BorderRadius.circular(20.r),
                 ),
                 child: Text(
-                  hasActive ? 'ACTIVE'.tr : 'INACTIVE'.tr,
+                  isTrial ? 'TRIAL'.tr : (hasActive ? 'ACTIVE'.tr : 'INACTIVE'.tr),
                   style: TextStyle(
                     fontSize: 10.sp,
                     fontWeight: FontWeight.w800,
-                    color: hasActive
+                    color: unlocked
                         ? const Color(0xFF86EFAC)
                         : const Color(0xFFFCA5A5),
                   ),
@@ -181,7 +189,85 @@ class SubscriptionView extends GetView<SubscriptionController> {
             ],
           ),
           SizedBox(height: 14.h),
-          if (hasActive) ...[
+          if (isTrial) ...[
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(12.r),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(14.r),
+                border: Border.all(
+                  color: AppColors.champagneGold.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Duty Access Unlocked (Free)'.tr,
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                      if (controller.trialEndDate.value.isNotEmpty)
+                        Text(
+                          'Ends: ${controller.trialEndDate.value}',
+                          style: TextStyle(
+                            fontSize: 11.sp,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.champagneGold,
+                          ),
+                        ),
+                    ],
+                  ),
+                  SizedBox(height: 6.h),
+                  Text(
+                    'Any pass you buy now stays queued and will auto-activate right after your Free Trial ends. You can pre-buy up to ${controller.maxQueuedPasses.value} extra passes.'
+                        .tr,
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      color: const Color(0xFFE5ECE8),
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (controller.queuedSubscriptions.isNotEmpty) ...[
+              SizedBox(height: 10.h),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+                decoration: BoxDecoration(
+                  color: AppColors.champagneGold.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(10.r),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Iconsax.clock, size: 14.sp, color: AppColors.champagneGold),
+                    SizedBox(width: 6.w),
+                    Expanded(
+                      child: Text(
+                        '@count queued pass(es) will start automatically after trial ends.'
+                            .trParams({
+                          'count': '${controller.queuedSubscriptions.length}',
+                        }),
+                        style: TextStyle(
+                          fontSize: 10.5.sp,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.champagneGold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ] else if (hasActive) ...[
             ClipRRect(
               borderRadius: BorderRadius.circular(8.r),
               child: LinearProgressIndicator(
@@ -292,12 +378,27 @@ class SubscriptionView extends GetView<SubscriptionController> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Queued Passes (Add-on)'.tr,
-          style: AppTypography.headingLarge.copyWith(
-            fontSize: 14.5.sp,
-            color: AppColors.nearBlack,
-          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Queued Passes (Add-on)'.tr,
+              style: AppTypography.headingLarge.copyWith(
+                fontSize: 14.5.sp,
+                color: AppColors.nearBlack,
+              ),
+            ),
+            Text(
+              '${controller.queuedSubscriptions.length} / ${controller.maxQueuedPasses.value} Max',
+              style: TextStyle(
+                fontSize: 11.5.sp,
+                fontWeight: FontWeight.w700,
+                color: controller.canQueueMore.value
+                    ? AppColors.deepForestGreen
+                    : const Color(0xFFB45309),
+              ),
+            ),
+          ],
         ),
         SizedBox(height: 8.h),
         ...controller.queuedSubscriptions.map((item) {
@@ -692,46 +793,124 @@ class SubscriptionView extends GetView<SubscriptionController> {
   }
 
   Widget _buildCheckoutBar() {
-    return Container(
-      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 16.h),
-      decoration: BoxDecoration(
-        color: AppColors.softWhite,
-        border: Border(top: BorderSide(color: AppColors.warmBeige, width: 1.w)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 16.r,
-            offset: const Offset(0, -4),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SlideToPayWidget(),
-          SizedBox(height: 8.h),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Iconsax.shield_tick,
-                  size: 13.sp, color: AppColors.deepForestGreen),
-              SizedBox(width: 5.w),
-              Flexible(
-                child: Text(
-                  'UPI • Cards • NetBanking • Secured by Cashfree'.tr,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 10.sp,
-                    color: AppColors.softSlate,
-                    fontWeight: FontWeight.w600,
+    return Obx(() {
+      final limitReached = !controller.canQueueMore.value ||
+          controller.queuedSubscriptions.length >=
+              controller.maxQueuedPasses.value;
+      final selected = controller.selectedPlan;
+      final walletBal = controller.walletBalance.value;
+      final canUseWallet =
+          selected != null && walletBal >= selected.amount && !limitReached;
+
+      return Container(
+        padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 16.h),
+        decoration: BoxDecoration(
+          color: AppColors.softWhite,
+          border: Border(top: BorderSide(color: AppColors.warmBeige, width: 1.w)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 16.r,
+              offset: const Offset(0, -4),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (limitReached)
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF3C7),
+                  borderRadius: BorderRadius.circular(14.r),
+                  border: Border.all(color: const Color(0xFFF59E0B)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Iconsax.info_circle,
+                      size: 18.sp,
+                      color: const Color(0xFFB45309),
+                    ),
+                    SizedBox(width: 8.w),
+                    Expanded(
+                      child: Text(
+                        'Maximum ${controller.maxQueuedPasses.value} extra queued passes reached. Buy more after one activates.'
+                            .tr,
+                        style: TextStyle(
+                          fontSize: 11.5.sp,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF92400E),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else ...[
+              if (canUseWallet) ...[
+                SizedBox(
+                  width: double.infinity,
+                  height: 44.h,
+                  child: OutlinedButton.icon(
+                    onPressed: controller.isProcessingPayment.value
+                        ? null
+                        : controller.payWithWallet,
+                    icon: Icon(
+                      Iconsax.wallet_2,
+                      size: 17.sp,
+                      color: AppColors.deepForestGreen,
+                    ),
+                    label: Text(
+                      'Pay ₹${selected.amount.toStringAsFixed(0)} via Captain Wallet (Bal: ₹${walletBal.toStringAsFixed(0)})'
+                          .tr,
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.deepForestGreen,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(
+                        color: AppColors.deepForestGreen,
+                        width: 1.3,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14.r),
+                      ),
+                    ),
                   ),
                 ),
+                SizedBox(height: 8.h),
+              ],
+              const SlideToPayWidget(),
+              SizedBox(height: 8.h),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Iconsax.shield_tick,
+                      size: 13.sp, color: AppColors.deepForestGreen),
+                  SizedBox(width: 5.w),
+                  Flexible(
+                    child: Text(
+                      'UPI • Cards • NetBanking • Captain Wallet'.tr,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.sp,
+                        color: AppColors.softSlate,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
-          ),
-        ],
-      ),
-    );
+          ],
+        ),
+      );
+    });
   }
 }

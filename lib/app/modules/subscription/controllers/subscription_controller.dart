@@ -27,6 +27,10 @@ class SubscriptionController extends GetxController {
   final history = <RiderSubscriptionRecord>[].obs;
   final activeSubscription = Rxn<RiderSubscriptionRecord>();
   final isFreeTrialActive = false.obs;
+  final trialEndDate = ''.obs;
+  final maxQueuedPasses = 3.obs;
+  final canQueueMore = true.obs;
+  final walletBalance = 0.0.obs;
   final overallExpiresAt = ''.obs;
   final totalRemainingSeconds = 0.obs;
   final expiringSoon = false.obs;
@@ -105,6 +109,16 @@ class SubscriptionController extends GetxController {
             myRes.data!['is_free_trial_active'] == true ||
             (myRes.data!['subscription_status'] ?? '').toString() ==
                 'free_trial';
+        final trialStatus = myRes.data!['trial_status'];
+        if (trialStatus is Map<String, dynamic>) {
+          final extEnabled = trialStatus['extension_enabled'] == true;
+          final extUntil = (trialStatus['extended_until'] ?? '').toString();
+          final endStr = (trialStatus['trial_end_date'] ?? '').toString();
+          trialEndDate.value =
+              (extEnabled && extUntil.isNotEmpty) ? extUntil : endStr;
+        }
+        maxQueuedPasses.value =
+            int.tryParse('${myRes.data!['max_queued_passes'] ?? 3}') ?? 3;
         final activeJson = myRes.data!['active_subscription'];
         if (activeJson is Map<String, dynamic>) {
           activeSubscription.value =
@@ -134,6 +148,12 @@ class SubscriptionController extends GetxController {
             int.tryParse('${myRes.data!['total_remaining_seconds'] ?? 0}') ??
                 (activeSubscription.value?.remainingSeconds ?? 0);
         expiringSoon.value = myRes.data!['expiring_soon'] == true;
+        canQueueMore.value =
+            myRes.data!['can_queue_more'] != false &&
+            queuedSubscriptions.length < maxQueuedPasses.value;
+        if (Get.isRegistered<HomeController>()) {
+          walletBalance.value = Get.find<HomeController>().walletBalance.value;
+        }
 
         final rawHistory = myRes.data!['history'];
         if (rawHistory is List) {
@@ -162,6 +182,16 @@ class SubscriptionController extends GetxController {
       AppConfig.showWarning(
         title: 'No Plan Selected'.tr,
         message: 'Please select a subscription plan to continue.'.tr,
+      );
+      return;
+    }
+    if (!canQueueMore.value ||
+        queuedSubscriptions.length >= maxQueuedPasses.value) {
+      AppConfig.showWarning(
+        title: 'Queue Limit Reached'.tr,
+        message:
+            'You can keep up to ${maxQueuedPasses.value} extra queued passes at a time.'
+                .tr,
       );
       return;
     }
@@ -259,6 +289,60 @@ class SubscriptionController extends GetxController {
     }
   }
 
+  Future<void> payWithWallet() async {
+    final plan = selectedPlan;
+    if (plan == null) {
+      AppConfig.showWarning(
+        title: 'No Plan Selected'.tr,
+        message: 'Please select a subscription plan to continue.'.tr,
+      );
+      return;
+    }
+    if (!canQueueMore.value ||
+        queuedSubscriptions.length >= maxQueuedPasses.value) {
+      AppConfig.showWarning(
+        title: 'Queue Limit Reached'.tr,
+        message:
+            'You can keep up to ${maxQueuedPasses.value} extra queued passes at a time.'
+                .tr,
+      );
+      return;
+    }
+    if (isProcessingPayment.value || isVerifyingPayment.value) return;
+
+    HapticFeedback.mediumImpact();
+    isProcessingPayment.value = true;
+    try {
+      final res = await _api.subscribePlan(
+        planId: plan.id,
+        paymentMode: 'wallet',
+      );
+      if (!res.success) {
+        AppConfig.showError(
+          title: 'Wallet Payment Failed'.tr,
+          message: res.message,
+        );
+        return;
+      }
+      if (Get.isRegistered<HomeController>()) {
+        await Get.find<HomeController>().fetchWalletTransactions();
+      }
+      await loadSubscriptionData();
+      _syncHomeSubscriptionState();
+      final isQueued = res.data?['is_queued'] == true;
+      AppConfig.showSuccess(
+        title: isQueued
+            ? 'Pass Queued After Trial/Active!'.tr
+            : 'Subscription Activated!'.tr,
+        message: res.message.isNotEmpty
+            ? res.message
+            : 'Paid via Captain Wallet successfully.'.tr,
+      );
+    } finally {
+      isProcessingPayment.value = false;
+    }
+  }
+
   void _onCashfreeError(CFErrorResponse errorResponse, String orderId) {
     isProcessingPayment.value = false;
     isVerifyingPayment.value = false;
@@ -282,15 +366,17 @@ class SubscriptionController extends GetxController {
               : (history.isNotEmpty ? 'expired' : 'none'));
       home.queuedCount.value = queuedSubscriptions.length;
       home.expiringSoon.value = expiringSoon.value;
-      if (isSubscribed) {
+      if (isSubscribed || isFreeTrialActive.value) {
         home.activeSubscriptionExpiry.value =
-            activeSubscription.value?.expiresAt ?? '';
+            activeSubscription.value?.expiresAt ?? overallExpiresAt.value;
         home.overallExpiresAt.value = overallExpiresAt.value;
         home.totalRemainingSeconds.value = totalRemainingSeconds.value;
         home.remainingSubscriptionDays.value =
             activeSubscription.value?.remainingDays ?? 0;
-        LocalNotificationService.instance
-            .scheduleSubscriptionExpiryReminder(home.overallExpiresAt.value);
+        if (isSubscribed && home.overallExpiresAt.value.isNotEmpty) {
+          LocalNotificationService.instance
+              .scheduleSubscriptionExpiryReminder(home.overallExpiresAt.value);
+        }
       } else {
         home.activeSubscriptionExpiry.value = '';
         home.overallExpiresAt.value = '';

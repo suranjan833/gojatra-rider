@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -12,6 +13,7 @@ import '../../../data/config/app_typography.dart';
 import '../../../data/config/appcolor.dart';
 import '../../../data/services/local_notification_service.dart';
 import '../../../data/services/rider_api_service.dart';
+import '../../../data/services/session_store.dart';
 import '../../../routes/app_pages.dart';
 
 import '../../notifications/controllers/notifications_controller.dart';
@@ -44,11 +46,18 @@ class HomeController extends GetxController {
   final Set<String> _notifiedRideIds = <String>{};
   bool _isOpeningRideScreen = false;
 
-  // Testing location centered at Madhyamgram (keeps captain visible in active zone)
+  // Testing location centered at Madhyamgram (keeps demo captain 2222222222 in active zone)
   static const double testMadhyamgramLat = 22.6968;
   static const double testMadhyamgramLng = 88.4526;
   final currentLat = testMadhyamgramLat.obs;
   final currentLng = testMadhyamgramLng.obs;
+  String _profilePhone = '';
+
+  bool get isDemoCaptain {
+    final stored = (SessionStore.phone ?? '').replaceAll(RegExp(r'\D'), '');
+    final prof = _profilePhone.replaceAll(RegExp(r'\D'), '');
+    return stored.endsWith('2222222222') || prof.endsWith('2222222222');
+  }
   final todayEarnings = 0.0.obs;
   final completedTrips = 0.obs;
   final hasActiveRide = false.obs;
@@ -69,6 +78,10 @@ class HomeController extends GetxController {
   final demandArea = 'Your Area'.obs;
   final demandBadge = 'Steady'.obs;
   final demandSubtitle = 'Stay online to receive nearby ride requests'.obs;
+  final walletBalance = 0.0.obs;
+  final walletTransactions = <Map<String, dynamic>>[].obs;
+  final isLoadingWallet = false.obs;
+  final isRechargingWallet = false.obs;
   final batteryOptimizedLocation = true.obs;
 
   bool get allPreflightsPassed =>
@@ -149,17 +162,22 @@ class HomeController extends GetxController {
       }
 
       isGpsEnabled.value = true;
-      try {
-        final pos = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.high,
-            timeLimit: Duration(seconds: 4),
-          ),
-        );
-        currentLat.value = pos.latitude;
-        currentLng.value = pos.longitude;
-      } catch (_) {
-        // Keep last known / Madhyamgram test coordinates while GPS is ON
+      if (isDemoCaptain) {
+        currentLat.value = testMadhyamgramLat;
+        currentLng.value = testMadhyamgramLng;
+      } else {
+        try {
+          final pos = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.high,
+              timeLimit: Duration(seconds: 4),
+            ),
+          );
+          currentLat.value = pos.latitude;
+          currentLng.value = pos.longitude;
+        } catch (_) {
+          // Keep last known coordinates if GPS fix times out
+        }
       }
       return true;
     } catch (_) {
@@ -351,6 +369,11 @@ class HomeController extends GetxController {
     final stats = res.data!['stats'] as Map<String, dynamic>?;
 
     if (profile != null) {
+      _profilePhone = (profile['phone'] ?? '').toString();
+      if (isDemoCaptain) {
+        currentLat.value = testMadhyamgramLat;
+        currentLng.value = testMadhyamgramLng;
+      }
       isOnline.value = profile['is_online'] == true;
       kycStatus.value = profile['kyc_status']?.toString() ?? 'incomplete';
       isDocumentsValid.value = kycStatus.value == 'approved';
@@ -386,6 +409,8 @@ class HomeController extends GetxController {
           double.tryParse('${stats['today_earnings'] ?? 0}') ?? 0.0;
       completedTrips.value =
           int.tryParse('${stats['today_trips'] ?? 0}') ?? 0;
+      walletBalance.value =
+          double.tryParse('${stats['wallet_balance'] ?? 0}') ?? 0.0;
       captainRating.value =
           double.tryParse('${stats['rating'] ?? 5.0}') ?? 5.0;
       final acc = double.tryParse('${stats['acceptance_rate'] ?? 100}') ?? 100;
@@ -905,6 +930,316 @@ class HomeController extends GetxController {
 
   void openSubscriptionPage() {
     Get.toNamed(Routes.SUBSCRIPTION);
+  }
+
+  Future<void> fetchWalletTransactions() async {
+    final token = _api.authToken ?? '';
+    if (token.isEmpty) return;
+    isLoadingWallet.value = true;
+    try {
+      final res = await _api.client
+          .get(
+            Uri.parse('${_api.baseUrl}/app/api/rider/wallet/transactions'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 12));
+      final decoded = jsonDecode(res.body);
+      if (decoded is Map<String, dynamic> &&
+          decoded['success'] == true &&
+          decoded['data'] is Map<String, dynamic>) {
+        final d = decoded['data'] as Map<String, dynamic>;
+        walletBalance.value =
+            double.tryParse('${d['wallet_balance'] ?? 0}') ?? 0.0;
+        final rawTx = (d['transactions'] as List?) ?? [];
+        walletTransactions.assignAll(
+          rawTx.whereType<Map<String, dynamic>>().toList(),
+        );
+      }
+    } catch (_) {
+    } finally {
+      isLoadingWallet.value = false;
+    }
+  }
+
+  Future<bool> rechargeCaptainWallet(double amount) async {
+    if (amount <= 0) return false;
+    final token = _api.authToken ?? '';
+    if (token.isEmpty) return false;
+    isRechargingWallet.value = true;
+    try {
+      final res = await _api.client
+          .post(
+            Uri.parse('${_api.baseUrl}/app/api/rider/wallet/transactions'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode({
+              'action': 'recharge',
+              'amount': amount,
+              'note': 'Captain Wallet Recharge',
+            }),
+          )
+          .timeout(const Duration(seconds: 12));
+      final decoded = jsonDecode(res.body);
+      if (decoded is Map<String, dynamic> &&
+          decoded['success'] == true &&
+          decoded['data'] is Map<String, dynamic>) {
+        final d = decoded['data'] as Map<String, dynamic>;
+        walletBalance.value =
+            double.tryParse('${d['wallet_balance'] ?? 0}') ?? 0.0;
+        final rawTx = (d['transactions'] as List?) ?? [];
+        walletTransactions.assignAll(
+          rawTx.whereType<Map<String, dynamic>>().toList(),
+        );
+        AppConfig.showSuccess(
+          title: 'Wallet Recharged'.tr,
+          message: '+₹${amount.toStringAsFixed(0)} added to your Captain Wallet.',
+        );
+        return true;
+      }
+    } catch (_) {
+    } finally {
+      isRechargingWallet.value = false;
+    }
+    return false;
+  }
+
+  void openWalletSheet() {
+    HapticFeedback.lightImpact();
+    fetchWalletTransactions();
+    final amountCtrl = TextEditingController(text: '200');
+    Get.bottomSheet(
+      SafeArea(
+        top: false,
+        child: Material(
+          color: Colors.transparent,
+          child: SizedBox(
+            height: 520.h,
+            child: Container(
+              padding: EdgeInsets.fromLTRB(18.w, 16.h, 18.w, 18.h),
+              decoration: BoxDecoration(
+                color: AppColors.warmIvory,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+                border: Border.all(color: AppColors.warmBeige, width: 1.w),
+              ),
+              child: Obx(() {
+                final loading = isLoadingWallet.value;
+                final recharging = isRechargingWallet.value;
+                final txs = walletTransactions;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Captain Wallet'.tr,
+                    style: AppTypography.headingLarge.copyWith(
+                      fontSize: 17.sp,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.deepForestGreen,
+                    ),
+                  ),
+                  Text(
+                    '₹${walletBalance.value.toStringAsFixed(2)}',
+                    style: TextStyle(
+                      fontSize: 18.sp,
+                      fontWeight: FontWeight.w900,
+                      color: AppColors.deepForestGreen,
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 12.h),
+              Row(
+                children: [100, 200, 500, 1000]
+                    .map(
+                      (amt) => Expanded(
+                        child: GestureDetector(
+                          onTap: () => amountCtrl.text = '$amt',
+                          child: Container(
+                            margin: EdgeInsets.only(right: amt == 1000 ? 0 : 6.w),
+                            padding: EdgeInsets.symmetric(vertical: 8.h),
+                            decoration: BoxDecoration(
+                              color: AppColors.softWhite,
+                              borderRadius: BorderRadius.circular(10.r),
+                              border: Border.all(color: AppColors.warmBeige),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              '+₹$amt',
+                              style: TextStyle(
+                                fontSize: 12.sp,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.deepForestGreen,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+              SizedBox(height: 10.h),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: amountCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        prefixText: '₹ ',
+                        hintText: 'Amount'.tr,
+                        filled: true,
+                        fillColor: AppColors.softWhite,
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 12.w,
+                          vertical: 10.h,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 8.w),
+                  ElevatedButton(
+                    onPressed: recharging
+                        ? null
+                        : () {
+                            final v = double.tryParse(amountCtrl.text.trim()) ?? 0;
+                            if (v > 0) rechargeCaptainWallet(v);
+                          },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.deepForestGreen,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 16.w,
+                        vertical: 12.h,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                    ),
+                    child: recharging
+                        ? SizedBox(
+                            width: 16.r,
+                            height: 16.r,
+                            child: const CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text(
+                            'Add Money'.tr,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 12.h),
+              Text(
+                'Wallet History (+ / -)'.tr,
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.softSlate,
+                ),
+              ),
+              SizedBox(height: 8.h),
+              Expanded(
+                child: loading && txs.isEmpty
+                    ? const Center(
+                        child: CircularProgressIndicator(
+                          color: AppColors.deepForestGreen,
+                        ),
+                      )
+                    : txs.isEmpty
+                    ? Center(
+                        child: Text(
+                          'No wallet transactions yet.'.tr,
+                          style: TextStyle(
+                            fontSize: 12.5.sp,
+                            color: AppColors.softSlate,
+                          ),
+                        ),
+                      )
+                    : ListView.separated(
+                        itemCount: txs.length,
+                        separatorBuilder: (_, _) =>
+                            const Divider(height: 1, color: AppColors.warmBeige),
+                        itemBuilder: (_, i) {
+                          final item = txs[i];
+                          final isCredit = item['is_credit'] == true ||
+                              item['type'] == 'credit';
+                          final amt =
+                              double.tryParse('${item['amount'] ?? 0}') ?? 0;
+                          return ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: CircleAvatar(
+                              radius: 16.r,
+                              backgroundColor: isCredit
+                                  ? AppColors.primaryLight
+                                  : AppColors.error.withValues(alpha: 0.12),
+                              child: Icon(
+                                isCredit
+                                    ? Icons.add_rounded
+                                    : Icons.remove_rounded,
+                                size: 16.sp,
+                                color: isCredit
+                                    ? AppColors.deepForestGreen
+                                    : AppColors.error,
+                              ),
+                            ),
+                            title: Text(
+                              (item['title'] ?? 'Transaction').toString(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5.sp,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            subtitle: Text(
+                              (item['subtitle'] ?? '').toString(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10.5.sp,
+                                color: AppColors.softSlate,
+                              ),
+                            ),
+                            trailing: Text(
+                              '${isCredit ? '+' : '-'}₹${amt.toStringAsFixed(0)}',
+                              style: TextStyle(
+                                fontSize: 13.sp,
+                                fontWeight: FontWeight.w800,
+                                color: isCredit
+                                    ? AppColors.deepForestGreen
+                                    : AppColors.error,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+              ),
+                ],
+              );
+            }),
+          ),
+        ),
+      ),
+    ),
+    isScrollControlled: true,
+  );
   }
 
   void openAcceptRideOrSubscription() {

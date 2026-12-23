@@ -500,6 +500,20 @@ class RiderApiService {
     });
   }
 
+  Future<ApiResult> ratePassenger({
+    required int rideId,
+    required int rating,
+    String? review,
+    List<String> tags = const [],
+  }) {
+    return _postJson('/app/api/rider/rides/rate', {
+      'ride_id': rideId,
+      'rating': rating,
+      if (review != null && review.trim().isNotEmpty) 'review': review.trim(),
+      if (tags.isNotEmpty) 'tags': tags,
+    });
+  }
+
   Future<ApiResult> getSubscriptionPlans({String? vehicleType}) async {
     try {
       final query = (vehicleType != null && vehicleType.isNotEmpty)
