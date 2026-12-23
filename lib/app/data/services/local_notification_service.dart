@@ -12,6 +12,10 @@ class LocalNotificationService {
   static const String _channelName = 'Captain Pass Alerts';
   static const String _channelDesc =
       'Reminders before your Captain subscription pass expires.';
+  static const String _rideOrderChannelId = 'gojatra_ride_orders';
+  static const String _rideOrderChannelName = 'New Ride Orders';
+  static const String _rideOrderChannelDesc =
+      'High-priority sound alert when a new ride request arrives.';
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -30,6 +34,16 @@ class LocalNotificationService {
       final androidImpl = _plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
       await androidImpl?.requestNotificationsPermission();
+      await androidImpl?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          _rideOrderChannelId,
+          _rideOrderChannelName,
+          description: _rideOrderChannelDesc,
+          importance: Importance.max,
+          playSound: true,
+          enableVibration: true,
+        ),
+      );
 
       _initialized = true;
     } catch (e) {
@@ -108,6 +122,41 @@ class LocalNotificationService {
       );
     } catch (e) {
       debugPrint('Failed to show local notification: $e');
+    }
+  }
+
+  Future<void> showNewRideOrderNotification({
+    required int rideId,
+    required String pickup,
+    required String drop,
+    required double fare,
+  }) async {
+    if (!_initialized) return;
+    const details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        _rideOrderChannelId,
+        _rideOrderChannelName,
+        channelDescription: _rideOrderChannelDesc,
+        importance: Importance.max,
+        priority: Priority.max,
+        playSound: true,
+        enableVibration: true,
+        category: AndroidNotificationCategory.call,
+        fullScreenIntent: true,
+      ),
+    );
+    try {
+      final fareText = fare > 0 ? '₹${fare.toStringAsFixed(0)}' : '';
+      await _plugin.show(
+        id: 3000 + (rideId % 500),
+        title: fareText.isNotEmpty
+            ? 'New Ride Order ($fareText)!'
+            : 'New Ride Order!',
+        body: '$pickup → $drop',
+        notificationDetails: details,
+      );
+    } catch (e) {
+      debugPrint('Failed to show ride order notification: $e');
     }
   }
 

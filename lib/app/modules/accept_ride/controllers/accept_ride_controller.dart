@@ -135,7 +135,22 @@ class AcceptRideController extends GetxController {
     status.value = RideRequestStatus.accepting;
     HapticFeedback.mediumImpact();
 
-    await Future.delayed(const Duration(milliseconds: 700));
+    final rideId = int.tryParse(currentRide.value?.id ?? '') ?? 0;
+    if (api.authToken != null && api.authToken!.isNotEmpty && rideId > 0) {
+      final res = await api.acceptRide(rideId);
+      if (!res.success) {
+        swipeProgress.value = 0.0;
+        status.value = RideRequestStatus.incoming;
+        AppConfig.showError(
+          title: 'Ride Unavailable'.tr,
+          message: res.message.isNotEmpty
+              ? res.message
+              : 'Could not accept this ride.'.tr,
+        );
+        Get.back();
+        return;
+      }
+    }
 
     status.value = RideRequestStatus.accepted;
     if (Get.isRegistered<HomeController>()) {
@@ -155,11 +170,16 @@ class AcceptRideController extends GetxController {
     _countdownTimer?.cancel();
     HapticFeedback.lightImpact();
     status.value = RideRequestStatus.declined;
+    final rideId = currentRide.value?.id ?? '';
+    if (Get.isRegistered<HomeController>() && rideId.isNotEmpty) {
+      Get.find<HomeController>().ignoreRideRequest(rideId);
+    }
 
     AppConfig.showError(
       title: 'Ride Declined'.tr,
       message: 'Ride request passed. You remain available in the captain queue.'.tr,
     );
+    Get.back();
   }
 
   void startNavigation() {
@@ -172,8 +192,17 @@ class AcceptRideController extends GetxController {
     );
   }
 
-  void markArrivedAtPickup() {
+  Future<void> markArrivedAtPickup() async {
     HapticFeedback.mediumImpact();
+    final api = RiderApiService.instance;
+    final rideId = int.tryParse(currentRide.value?.id ?? '') ?? 0;
+    if (api.authToken != null && api.authToken!.isNotEmpty && rideId > 0) {
+      final res = await api.updateRideStatus(rideId, 'arrived');
+      if (!res.success) {
+        AppConfig.showError(title: 'Update Failed'.tr, message: res.message);
+        return;
+      }
+    }
     status.value = RideRequestStatus.arrived;
     waitSeconds.value = 0;
     _waitTimer?.cancel();
@@ -186,8 +215,73 @@ class AcceptRideController extends GetxController {
     );
   }
 
-  bool verifyOtpAndStartTrip(String otp) {
+  void openOtpPromptDialog() {
+    final otpCtrl = TextEditingController();
+    Get.dialog(
+      AlertDialog(
+        title: Text('Enter Passenger Start OTP'.tr),
+        content: TextField(
+          controller: otpCtrl,
+          keyboardType: TextInputType.number,
+          maxLength: 4,
+          autofocus: true,
+          decoration: InputDecoration(
+            hintText: '4-digit OTP'.tr,
+            border: const OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(),
+            child: Text('Cancel'.tr),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final code = otpCtrl.text.trim();
+              if (code.length != 4) return;
+              final ok = await verifyOtpAndStartTrip(code);
+              if (ok && Get.isDialogOpen == true) {
+                Get.back();
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.deepForestGreen,
+            ),
+            child: Text(
+              'Start Ride'.tr,
+              style: const TextStyle(color: Colors.white),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<bool> verifyOtpAndStartTrip(String otp) async {
     HapticFeedback.mediumImpact();
+    final api = RiderApiService.instance;
+    final rideId = int.tryParse(currentRide.value?.id ?? '') ?? 0;
+
+    if (api.authToken != null && api.authToken!.isNotEmpty && rideId > 0) {
+      final res = await api.updateRideStatus(rideId, 'in_progress', otp: otp);
+      if (!res.success) {
+        AppConfig.showError(
+          title: 'Invalid OTP'.tr,
+          message: res.message.isNotEmpty
+              ? res.message
+              : 'Please re-check the 4-digit PIN with the passenger.'.tr,
+        );
+        return false;
+      }
+      _waitTimer?.cancel();
+      status.value = RideRequestStatus.inTrip;
+      AppConfig.showSuccess(
+        title: 'OTP Verified — Trip Started'.tr,
+        message: 'Driving to ${currentRide.value?.dropAddress}. Drive safely!',
+      );
+      return true;
+    }
+
     final expected = currentRide.value?.pickupOtp ?? '4492';
     if (otp == expected) {
       _waitTimer?.cancel();
@@ -215,8 +309,17 @@ class AcceptRideController extends GetxController {
     );
   }
 
-  void confirmPaymentAndFinish(bool isCash) {
+  Future<void> confirmPaymentAndFinish(bool isCash) async {
     HapticFeedback.mediumImpact();
+    final api = RiderApiService.instance;
+    final rideId = int.tryParse(currentRide.value?.id ?? '') ?? 0;
+    if (api.authToken != null && api.authToken!.isNotEmpty && rideId > 0) {
+      final res = await api.updateRideStatus(rideId, 'completed');
+      if (!res.success) {
+        AppConfig.showError(title: 'Completion Failed'.tr, message: res.message);
+        return;
+      }
+    }
     status.value = RideRequestStatus.completed;
     AppConfig.showSuccess(
       title: 'Trip Completed Successfully'.tr,

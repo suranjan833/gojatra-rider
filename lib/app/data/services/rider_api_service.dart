@@ -465,6 +465,41 @@ class RiderApiService {
     });
   }
 
+  Future<ApiResult> getNearbyRides() async {
+    try {
+      const path = '/app/api/rider/rides/nearby';
+      final url = '$baseUrl$path';
+      final res = await client
+          .get(Uri.parse(url), headers: _headers())
+          .timeout(const Duration(seconds: 12));
+      return _parseResponse(res, endpoint: path);
+    } catch (e) {
+      return const ApiResult(
+        success: false,
+        statusCode: 0,
+        message: 'Network error while checking nearby rides.',
+      );
+    }
+  }
+
+  Future<ApiResult> acceptRide(int rideId) {
+    return _postJson('/app/api/rider/rides/accept', {'ride_id': rideId});
+  }
+
+  Future<ApiResult> updateRideStatus(
+    int rideId,
+    String status, {
+    String? otp,
+    String? reason,
+  }) {
+    return _postJson('/app/api/rider/rides/update_status', {
+      'ride_id': rideId,
+      'status': status,
+      if (otp != null && otp.isNotEmpty) 'otp': otp,
+      if (reason != null && reason.isNotEmpty) 'reason': reason,
+    });
+  }
+
   Future<ApiResult> getSubscriptionPlans({String? vehicleType}) async {
     try {
       final query = (vehicleType != null && vehicleType.isNotEmpty)

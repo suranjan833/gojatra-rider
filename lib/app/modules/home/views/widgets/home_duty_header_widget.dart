@@ -187,6 +187,7 @@ class HomeDutyHeaderWidget extends GetView<HomeController> {
         // Captain Subscription Status Strip
         Obx(() {
           final hasSub = controller.hasActiveSubscription.value;
+          final isTrial = controller.isFreeTrialActive.value;
           final isExpired = controller.subscriptionStatus.value == 'expired';
           final totalSecs = controller.totalRemainingSeconds.value;
           final queued = controller.queuedCount.value;
@@ -272,18 +273,20 @@ class HomeDutyHeaderWidget extends GetView<HomeController> {
                               children: [
                                 Text(
                                   hasSub
-                                      ? (queued > 0
-                                          ? 'Captain Pass Active • @time (+@q queued)'
-                                              .trParams({
-                                              'time': timeLeft,
-                                              'q': '$queued',
-                                            })
-                                          : (isSoon
-                                              ? 'Expiring Soon • @time left'
-                                                  .trParams({'time': timeLeft})
-                                              : 'Captain Pass Active • @time left'
-                                                  .trParams(
-                                                      {'time': timeLeft})))
+                                      ? (isTrial
+                                          ? 'Free Trial Active • Duty Unlocked'.tr
+                                          : (queued > 0
+                                              ? 'Captain Pass Active • @time (+@q queued)'
+                                                  .trParams({
+                                                  'time': timeLeft,
+                                                  'q': '$queued',
+                                                })
+                                              : (isSoon
+                                                  ? 'Expiring Soon • @time left'
+                                                      .trParams({'time': timeLeft})
+                                                  : 'Captain Pass Active • @time left'
+                                                      .trParams(
+                                                          {'time': timeLeft}))))
                                       : (isExpired
                                           ? 'Subscription Expired • Duty Locked'
                                               .tr
@@ -301,11 +304,14 @@ class HomeDutyHeaderWidget extends GetView<HomeController> {
                                 SizedBox(height: 1.h),
                                 Text(
                                   hasSub
-                                      ? (isSoon
-                                          ? 'Less than 2h left — tap to renew & add time'
+                                      ? (isTrial
+                                          ? 'Free trial enabled — go online anytime'
                                               .tr
-                                          : 'Tap to view pass or renew (add-on)'
-                                              .tr)
+                                          : (isSoon
+                                              ? 'Less than 2h left — tap to renew & add time'
+                                                  .tr
+                                              : 'Tap to view pass or renew (add-on)'
+                                                  .tr))
                                       : 'Tap to recharge via Cashfree & go online'
                                           .tr,
                                   maxLines: 1,

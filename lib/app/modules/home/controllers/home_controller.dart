@@ -22,8 +22,9 @@ class HomeController extends GetxController {
   final isOnline = false.obs;
   final isTogglingDuty = false.obs;
   final hasActiveSubscription = false.obs;
+  final isFreeTrialActive = false.obs;
   final hasCheckedSubscription = false.obs;
-  final subscriptionStatus = 'none'.obs; // active | expired | none
+  final subscriptionStatus = 'none'.obs; // active | free_trial | expired | none
   final activeSubscriptionExpiry = ''.obs;
   final overallExpiresAt = ''.obs;
   final totalRemainingSeconds = 0.obs;
@@ -34,6 +35,17 @@ class HomeController extends GetxController {
   bool _hasShownSubscriptionAlert = false;
   bool _hasShownTwoHourWarning = false;
   Timer? _expiryCheckTimer;
+  Timer? _nearbyPollTimer;
+  Timer? _locationHeartbeatTimer;
+  final Set<String> _ignoredRideIds = <String>{};
+  final Set<String> _notifiedRideIds = <String>{};
+  bool _isOpeningRideScreen = false;
+
+  // Testing location centered at Madhyamgram (keeps captain visible in active zone)
+  static const double testMadhyamgramLat = 22.6968;
+  static const double testMadhyamgramLng = 88.4526;
+  final currentLat = testMadhyamgramLat.obs;
+  final currentLng = testMadhyamgramLng.obs;
   final todayEarnings = 0.0.obs;
   final completedTrips = 0.obs;
   final hasActiveRide = false.obs;
@@ -63,6 +75,8 @@ class HomeController extends GetxController {
   void onInit() {
     super.onInit();
     _startExpiryCheckTimer();
+    _startNearbyRidePolling();
+    _startLocationHeartbeat();
     if (_api.authToken != null && _api.authToken!.isNotEmpty) {
       refreshDashboard();
     }
@@ -71,7 +85,85 @@ class HomeController extends GetxController {
   @override
   void onClose() {
     _expiryCheckTimer?.cancel();
+    _nearbyPollTimer?.cancel();
+    _locationHeartbeatTimer?.cancel();
     super.onClose();
+  }
+
+  void _startLocationHeartbeat() {
+    _locationHeartbeatTimer?.cancel();
+    _locationHeartbeatTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      syncCurrentLocationIfOnline();
+    });
+  }
+
+  Future<void> syncCurrentLocationIfOnline() async {
+    if (!isOnline.value ||
+        _api.authToken == null ||
+        _api.authToken!.isEmpty) {
+      return;
+    }
+    await _api.toggleDuty(
+      true,
+      lat: currentLat.value,
+      lng: currentLng.value,
+    );
+  }
+
+  void ignoreRideRequest(String rideId) {
+    if (rideId.isNotEmpty) _ignoredRideIds.add(rideId);
+  }
+
+  void _startNearbyRidePolling() {
+    _nearbyPollTimer?.cancel();
+    _nearbyPollTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      pollNearbyRidesOnce();
+    });
+  }
+
+  Future<void> pollNearbyRidesOnce() async {
+    if (!isOnline.value ||
+        hasActiveRide.value ||
+        _isOpeningRideScreen ||
+        _api.authToken == null ||
+        _api.authToken!.isEmpty) {
+      return;
+    }
+    if (Get.currentRoute == Routes.ACCEPT_RIDE) return;
+
+    final res = await _api.getNearbyRides();
+    if (!res.success || res.data == null) return;
+    final rawList = res.data!['rides'];
+    if (rawList is! List || rawList.isEmpty) return;
+
+    for (final item in rawList) {
+      if (item is Map<String, dynamic>) {
+        final idStr = (item['id'] ?? item['ride_id'] ?? '').toString();
+        if (idStr.isEmpty || _ignoredRideIds.contains(idStr)) continue;
+
+        if (!_notifiedRideIds.contains(idStr)) {
+          _notifiedRideIds.add(idStr);
+          final fare = double.tryParse(
+                  '${item['estimated_fare'] ?? item['fare'] ?? 0}') ??
+              0.0;
+          await LocalNotificationService.instance.showNewRideOrderNotification(
+            rideId: int.tryParse(idStr) ?? 1,
+            pickup: (item['pickup_address'] ?? 'Pickup').toString(),
+            drop: (item['drop_address'] ?? item['dropoff_address'] ?? 'Drop')
+                .toString(),
+            fare: fare,
+          );
+        }
+
+        _isOpeningRideScreen = true;
+        try {
+          await Get.toNamed(Routes.ACCEPT_RIDE, arguments: item);
+        } finally {
+          _isOpeningRideScreen = false;
+        }
+        break;
+      }
+    }
   }
 
   void _startExpiryCheckTimer() {
@@ -156,6 +248,9 @@ class HomeController extends GetxController {
       isOnline.value = profile['is_online'] == true;
       kycStatus.value = profile['kyc_status']?.toString() ?? 'incomplete';
       isDocumentsValid.value = kycStatus.value == 'approved';
+      if (isOnline.value) {
+        syncCurrentLocationIfOnline();
+      }
     }
     _applySubscriptionPayload(res.data!);
     hasActiveRide.value =
@@ -484,7 +579,11 @@ class HomeController extends GetxController {
   Future<void> _executeToggleDuty(bool wantOnline) async {
     isTogglingDuty.value = true;
     try {
-      final res = await _api.toggleDuty(wantOnline);
+      final res = await _api.toggleDuty(
+        wantOnline,
+        lat: wantOnline ? currentLat.value : null,
+        lng: wantOnline ? currentLng.value : null,
+      );
       if (!res.success) {
         if (res.data?['duty_limit_reached'] == true) {
           isOnline.value = false;
@@ -527,6 +626,7 @@ class HomeController extends GetxController {
       }
 
       if (isOnline.value) {
+        pollNearbyRidesOnce();
         AppConfig.showSuccess(
           title: 'Ready for Duty'.tr,
           message: res.message.isNotEmpty
@@ -548,17 +648,25 @@ class HomeController extends GetxController {
 
   void _applySubscriptionPayload(Map<String, dynamic> data) {
     final activeSub = data['active_subscription'];
+    final statusRaw = (data['subscription_status'] ?? '').toString();
+    final trialActive =
+        data['is_free_trial_active'] == true || statusRaw == 'free_trial';
     final hasSub =
-        data['has_active_subscription'] == true || activeSub != null;
+        data['has_active_subscription'] == true ||
+        trialActive ||
+        activeSub != null;
 
     hasCheckedSubscription.value = true;
     hasActiveSubscription.value = hasSub;
+    isFreeTrialActive.value = trialActive && activeSub == null;
     hasOngoingRide.value = data['has_ongoing_ride'] == true || hasActiveRide.value;
     queuedCount.value = int.tryParse('${data['queued_count'] ?? 0}') ?? 0;
     subscriptionStatus.value = (data['subscription_status'] ??
-            (hasSub
+            (activeSub != null
                 ? 'active'
-                : (data['last_subscription'] != null ? 'expired' : 'none')))
+                : (trialActive
+                    ? 'free_trial'
+                    : (data['last_subscription'] != null ? 'expired' : 'none'))))
         .toString();
 
     if (hasSub) {

@@ -26,6 +26,7 @@ class SubscriptionController extends GetxController {
   final queuedSubscriptions = <RiderSubscriptionRecord>[].obs;
   final history = <RiderSubscriptionRecord>[].obs;
   final activeSubscription = Rxn<RiderSubscriptionRecord>();
+  final isFreeTrialActive = false.obs;
   final overallExpiresAt = ''.obs;
   final totalRemainingSeconds = 0.obs;
   final expiringSoon = false.obs;
@@ -100,6 +101,10 @@ class SubscriptionController extends GetxController {
       }
 
       if (myRes.success && myRes.data != null) {
+        isFreeTrialActive.value =
+            myRes.data!['is_free_trial_active'] == true ||
+            (myRes.data!['subscription_status'] ?? '').toString() ==
+                'free_trial';
         final activeJson = myRes.data!['active_subscription'];
         if (activeJson is Map<String, dynamic>) {
           activeSubscription.value =
@@ -267,9 +272,14 @@ class SubscriptionController extends GetxController {
   void _syncHomeSubscriptionState() {
     if (Get.isRegistered<HomeController>()) {
       final home = Get.find<HomeController>();
-      home.hasActiveSubscription.value = isSubscribed;
-      home.subscriptionStatus.value =
-          isSubscribed ? 'active' : (history.isNotEmpty ? 'expired' : 'none');
+      final hasEffective = isSubscribed || isFreeTrialActive.value;
+      home.hasActiveSubscription.value = hasEffective;
+      home.isFreeTrialActive.value = !isSubscribed && isFreeTrialActive.value;
+      home.subscriptionStatus.value = isSubscribed
+          ? 'active'
+          : (isFreeTrialActive.value
+              ? 'free_trial'
+              : (history.isNotEmpty ? 'expired' : 'none'));
       home.queuedCount.value = queuedSubscriptions.length;
       home.expiringSoon.value = expiringSoon.value;
       if (isSubscribed) {

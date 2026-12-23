@@ -11,8 +11,10 @@ import '../../../routes/app_pages.dart';
 import '../controllers/profile_controller.dart';
 import '../controllers/captain_terms_controller.dart';
 import '../controllers/insurance_coverage_controller.dart';
+import '../controllers/upi_qr_controller.dart';
 import 'captain_terms_view.dart';
 import 'insurance_coverage_view.dart';
+import 'upi_qr_view.dart';
 import 'widgets/profile_header_card_widget.dart';
 
 class ProfileView extends GetView<ProfileController> {
@@ -58,6 +60,17 @@ class ProfileView extends GetView<ProfileController> {
                   icon: Iconsax.crown_1,
                   iconColor: const Color(0xFFB45309),
                   onTap: () => Get.toNamed(Routes.SUBSCRIPTION),
+                ),
+                const Divider(color: AppColors.stone, height: 1),
+                _buildMenuItem(
+                  title: 'My Payment UPI QR'.tr,
+                  subtitle: 'Upload your UPI QR & ID to receive direct ride payments'.tr,
+                  icon: Iconsax.scan_barcode,
+                  iconColor: AppColors.deepForestGreen,
+                  onTap: () {
+                    Get.lazyPut<UpiQrController>(() => UpiQrController());
+                    Get.to(() => const UpiQrView());
+                  },
                 ),
                 const Divider(color: AppColors.stone, height: 1),
                 _buildMenuItem(

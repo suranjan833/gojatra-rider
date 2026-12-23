@@ -312,7 +312,7 @@ class RideAcceptedViewWidget extends GetView<AcceptRideController> {
       return _buildPrimaryCta(
         title: 'Verify OTP & Start Trip'.tr,
         icon: Iconsax.play_circle,
-        onTap: () => controller.verifyOtpAndStartTrip(expectedOtp),
+        onTap: () => controller.openOtpPromptDialog(),
       );
     } else if (currentStatus == RideRequestStatus.inTrip) {
       return _buildPrimaryCta(
