@@ -17,11 +17,8 @@ class AcceptRideView extends GetView<AcceptRideController> {
       backgroundColor: AppColors.warmIvory,
       body: Stack(
         children: [
-          // 1. Top Simulated Map & Live Radar Route Area
-          const Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
+          // 1. Full-screen Google Map behind the bottom sheet
+          const Positioned.fill(
             child: RideMapHeaderWidget(),
           ),
 

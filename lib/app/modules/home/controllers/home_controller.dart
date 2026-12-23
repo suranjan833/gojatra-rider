@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:material_ui/material_ui.dart';
@@ -37,6 +38,8 @@ class HomeController extends GetxController {
   Timer? _expiryCheckTimer;
   Timer? _nearbyPollTimer;
   Timer? _locationHeartbeatTimer;
+  StreamSubscription<ServiceStatus>? _locationStatusSub;
+  bool _handlingLocationLoss = false;
   final Set<String> _ignoredRideIds = <String>{};
   final Set<String> _notifiedRideIds = <String>{};
   bool _isOpeningRideScreen = false;
@@ -62,7 +65,10 @@ class HomeController extends GetxController {
   final isCheckingPreflight = false.obs;
 
   final selectedOfflineReason = RxnString();
-  final demandLevel = 'High Demand'.tr.obs;
+  final demandLevel = 'Steady'.tr.obs;
+  final demandArea = 'Your Area'.obs;
+  final demandBadge = 'Steady'.obs;
+  final demandSubtitle = 'Stay online to receive nearby ride requests'.obs;
   final batteryOptimizedLocation = true.obs;
 
   bool get allPreflightsPassed =>
@@ -77,6 +83,8 @@ class HomeController extends GetxController {
     _startExpiryCheckTimer();
     _startNearbyRidePolling();
     _startLocationHeartbeat();
+    _listenLocationServiceChanges();
+    ensureDeviceLocationReady(requestPermission: false);
     if (_api.authToken != null && _api.authToken!.isNotEmpty) {
       refreshDashboard();
     }
@@ -87,12 +95,105 @@ class HomeController extends GetxController {
     _expiryCheckTimer?.cancel();
     _nearbyPollTimer?.cancel();
     _locationHeartbeatTimer?.cancel();
+    _locationStatusSub?.cancel();
     super.onClose();
+  }
+
+  void _listenLocationServiceChanges() {
+    _locationStatusSub?.cancel();
+    try {
+      _locationStatusSub = Geolocator.getServiceStatusStream().listen((status) {
+        if (status == ServiceStatus.disabled) {
+          isGpsEnabled.value = false;
+          _forceOfflineDueToLocationOff();
+        } else {
+          ensureDeviceLocationReady(requestPermission: false);
+        }
+      });
+    } catch (_) {
+      // Ignore on unsupported platforms
+    }
+  }
+
+  Future<bool> ensureDeviceLocationReady({
+    bool requestPermission = true,
+    bool promptSettingsIfOff = false,
+  }) async {
+    try {
+      var serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        if (promptSettingsIfOff) {
+          await Geolocator.openLocationSettings();
+          await Future.delayed(const Duration(milliseconds: 400));
+          serviceEnabled = await Geolocator.isLocationServiceEnabled();
+        }
+        if (!serviceEnabled) {
+          isGpsEnabled.value = false;
+          return false;
+        }
+      }
+
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied && requestPermission) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.deniedForever &&
+          promptSettingsIfOff) {
+        await Geolocator.openAppSettings();
+        permission = await Geolocator.checkPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        isGpsEnabled.value = false;
+        return false;
+      }
+
+      isGpsEnabled.value = true;
+      try {
+        final pos = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            timeLimit: Duration(seconds: 4),
+          ),
+        );
+        currentLat.value = pos.latitude;
+        currentLng.value = pos.longitude;
+      } catch (_) {
+        // Keep last known / Madhyamgram test coordinates while GPS is ON
+      }
+      return true;
+    } catch (_) {
+      isGpsEnabled.value = false;
+      return false;
+    }
+  }
+
+  Future<void> _forceOfflineDueToLocationOff() async {
+    if (!isOnline.value || _handlingLocationLoss) return;
+    if (hasActiveRide.value || hasOngoingRide.value) {
+      // Never force duty OFF during an active trip so navigation & map access stay intact
+      return;
+    }
+    _handlingLocationLoss = true;
+    try {
+      isOnline.value = false;
+      if (_api.authToken != null && _api.authToken!.isNotEmpty) {
+        await _api.toggleDuty(false, reason: 'Location disabled');
+      }
+      AppConfig.showError(
+        title: 'Location Turned Off'.tr,
+        message:
+            'Location must stay ON while on duty. You are now OFFLINE and will not receive rides.'
+                .tr,
+      );
+    } finally {
+      _handlingLocationLoss = false;
+    }
   }
 
   void _startLocationHeartbeat() {
     _locationHeartbeatTimer?.cancel();
-    _locationHeartbeatTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+    _locationHeartbeatTimer = Timer.periodic(const Duration(seconds: 10), (_) {
       syncCurrentLocationIfOnline();
     });
   }
@@ -101,6 +202,11 @@ class HomeController extends GetxController {
     if (!isOnline.value ||
         _api.authToken == null ||
         _api.authToken!.isEmpty) {
+      return;
+    }
+    final gpsOk = await ensureDeviceLocationReady(requestPermission: false);
+    if (!gpsOk) {
+      await _forceOfflineDueToLocationOff();
       return;
     }
     await _api.toggleDuty(
@@ -253,8 +359,28 @@ class HomeController extends GetxController {
       }
     }
     _applySubscriptionPayload(res.data!);
-    hasActiveRide.value =
-        res.data!['active_ride'] != null || res.data!['current_ride'] != null;
+    final activeRideRaw = res.data!['active_ride'] ?? res.data!['current_ride'];
+    final activeRideStatus = activeRideRaw is Map<String, dynamic>
+        ? (activeRideRaw['status'] ?? '').toString().toLowerCase()
+        : '';
+    final isOngoingStatus = activeRideStatus == 'accepted' ||
+        activeRideStatus == 'arrived' ||
+        activeRideStatus == 'in_progress';
+    hasActiveRide.value = activeRideRaw != null && isOngoingStatus;
+    if (activeRideRaw is Map<String, dynamic> &&
+        isOngoingStatus &&
+        !_isOpeningRideScreen &&
+        Get.currentRoute != Routes.ACCEPT_RIDE) {
+      _isOpeningRideScreen = true;
+      Future.microtask(() async {
+        try {
+          await Get.toNamed(Routes.ACCEPT_RIDE, arguments: activeRideRaw);
+        } finally {
+          _isOpeningRideScreen = false;
+          refreshDashboard();
+        }
+      });
+    }
     if (stats != null) {
       todayEarnings.value =
           double.tryParse('${stats['today_earnings'] ?? 0}') ?? 0.0;
@@ -264,6 +390,18 @@ class HomeController extends GetxController {
           double.tryParse('${stats['rating'] ?? 5.0}') ?? 5.0;
       final acc = double.tryParse('${stats['acceptance_rate'] ?? 100}') ?? 100;
       acceptanceRate.value = '${acc.toStringAsFixed(0)}%';
+    }
+    final demand = res.data!['demand_info'];
+    if (demand is Map<String, dynamic>) {
+      final zone = (demand['zone_name'] ?? '').toString().trim();
+      final badge = (demand['surge_label'] ?? '').toString().trim();
+      final sub = (demand['subtitle'] ?? '').toString().trim();
+      if (zone.isNotEmpty) demandArea.value = zone;
+      if (badge.isNotEmpty) {
+        demandBadge.value = badge;
+        demandLevel.value = badge;
+      }
+      if (sub.isNotEmpty) demandSubtitle.value = sub;
     }
   }
 
@@ -310,6 +448,11 @@ class HomeController extends GetxController {
   Future<bool> _runLivePreflightChecks() async {
     isCheckingPreflight.value = true;
     networkSpeedLabel.value = 'Testing...'.tr;
+
+    await ensureDeviceLocationReady(
+      requestPermission: true,
+      promptSettingsIfOff: true,
+    );
 
     final sw = Stopwatch()..start();
     try {
@@ -426,11 +569,16 @@ class HomeController extends GetxController {
                     ],
                   ),
                   SizedBox(height: 16.h),
-                  _buildCheckRow(
-                    icon: Iconsax.gps,
-                    title: 'GPS Location'.tr,
-                    statusText: isGpsEnabled.value ? 'Enabled'.tr : 'Disabled'.tr,
-                    ok: isGpsEnabled.value,
+                  GestureDetector(
+                    onTap: !isGpsEnabled.value ? startChecks : null,
+                    child: _buildCheckRow(
+                      icon: Iconsax.gps,
+                      title: 'GPS Location'.tr,
+                      statusText: isGpsEnabled.value
+                          ? 'Enabled'.tr
+                          : 'Disabled (Tap to enable)'.tr,
+                      ok: isGpsEnabled.value,
+                    ),
                   ),
                   SizedBox(height: 10.h),
                   _buildCheckRow(
@@ -484,7 +632,9 @@ class HomeController extends GetxController {
                               ),
                             ),
                             child: Text(
-                              'Retry'.tr,
+                              !isGpsEnabled.value
+                                  ? 'Enable GPS'.tr
+                                  : 'Retry'.tr,
                               style: TextStyle(
                                 fontSize: 12.5.sp,
                                 fontWeight: FontWeight.w700,
@@ -579,6 +729,20 @@ class HomeController extends GetxController {
   Future<void> _executeToggleDuty(bool wantOnline) async {
     isTogglingDuty.value = true;
     try {
+      if (wantOnline) {
+        final gpsOk = await ensureDeviceLocationReady(requestPermission: true);
+        if (!gpsOk) {
+          isOnline.value = false;
+          AppConfig.showError(
+            title: 'Location Required'.tr,
+            message:
+                'Please turn ON device location & grant permission to go online and receive rides.'
+                    .tr,
+          );
+          Geolocator.openLocationSettings();
+          return;
+        }
+      }
       final res = await _api.toggleDuty(
         wantOnline,
         lat: wantOnline ? currentLat.value : null,

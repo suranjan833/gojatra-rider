@@ -57,14 +57,6 @@ class RideAcceptedViewWidget extends GetView<AcceptRideController> {
             _buildStatusHeader(currentStatus),
             SizedBox(height: 12.h),
 
-            // OTP Container (before trip starts)
-            if (currentStatus == RideRequestStatus.accepted ||
-                currentStatus == RideRequestStatus.navigating ||
-                currentStatus == RideRequestStatus.arrived)
-              _buildOtpBox(ride.pickupOtp),
-
-            SizedBox(height: 12.h),
-
             // Passenger details row
             _buildPassengerRow(ride.passengerName, ride.passengerRating),
             SizedBox(height: 14.h),
@@ -195,49 +187,6 @@ class RideAcceptedViewWidget extends GetView<AcceptRideController> {
     );
   }
 
-  Widget _buildOtpBox(String otp) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
-      decoration: BoxDecoration(
-        color: AppColors.primaryLight,
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(
-          color: AppColors.deepForestGreen.withValues(alpha: 0.25),
-          width: 1.w,
-        ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            children: [
-              Icon(Iconsax.key, size: 16.sp, color: AppColors.deepForestGreen),
-              SizedBox(width: 8.w),
-              Text(
-                'Pickup OTP Pin:'.tr,
-                style: TextStyle(
-                  fontSize: 12.sp,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.deepForestGreen,
-                ),
-              ),
-            ],
-          ),
-          Text(
-            otp,
-            style: TextStyle(
-              fontSize: 17.sp,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 2.0,
-              color: AppColors.deepForestGreen,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildPassengerRow(String name, double rating) {
     return Container(
       padding: EdgeInsets.all(12.r),
@@ -330,9 +279,9 @@ class RideAcceptedViewWidget extends GetView<AcceptRideController> {
       );
     } else {
       return _buildPrimaryCta(
-        title: 'Back to Radar / Next Ride'.tr,
+        title: 'Go to Next Ride'.tr,
         icon: Iconsax.refresh,
-        onTap: () => controller.loadNewRequest(),
+        onTap: () => Get.back(),
       );
     }
   }

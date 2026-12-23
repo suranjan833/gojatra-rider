@@ -256,49 +256,54 @@ class HomeView extends GetView<HomeController> {
                     ),
                     SizedBox(width: 10.w),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  'Salt Lake Sector V',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTypography.locationTitle.copyWith(
-                                    fontSize: 13.5.sp,
-                                    color: AppColors.nearBlack,
+                      child: Obx(
+                        () => Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    controller.demandArea.value,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.locationTitle.copyWith(
+                                      fontSize: 13.5.sp,
+                                      color: AppColors.nearBlack,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              SizedBox(width: 6.w),
-                              Container(
-                                padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFFEF3C7),
-                                  borderRadius: BorderRadius.circular(6.r),
-                                ),
-                                child: Text(
-                                  '1.3x Surge'.tr,
-                                  style: TextStyle(
-                                    fontSize: 9.5.sp,
-                                    fontWeight: FontWeight.w800,
-                                    color: const Color(0xFFB45309),
+                                SizedBox(width: 6.w),
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 6.w,
+                                    vertical: 2.h,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFEF3C7),
+                                    borderRadius: BorderRadius.circular(6.r),
+                                  ),
+                                  child: Text(
+                                    controller.demandBadge.value.tr,
+                                    style: TextStyle(
+                                      fontSize: 9.5.sp,
+                                      fontWeight: FontWeight.w800,
+                                      color: const Color(0xFFB45309),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                          SizedBox(height: 2.h),
-                          Text(
-                            'High ride demand • 1.2 km away from your location'.tr,
-                            style: AppTypography.cardDetails.copyWith(
-                              fontSize: 11.sp,
-                              color: AppColors.softSlate,
+                              ],
                             ),
-                          ),
-                        ],
+                            SizedBox(height: 2.h),
+                            Text(
+                              controller.demandSubtitle.value.tr,
+                              style: AppTypography.cardDetails.copyWith(
+                                fontSize: 11.sp,
+                                color: AppColors.softSlate,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                     Icon(

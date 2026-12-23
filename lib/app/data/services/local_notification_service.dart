@@ -12,10 +12,10 @@ class LocalNotificationService {
   static const String _channelName = 'Captain Pass Alerts';
   static const String _channelDesc =
       'Reminders before your Captain subscription pass expires.';
-  static const String _rideOrderChannelId = 'gojatra_ride_orders';
-  static const String _rideOrderChannelName = 'New Ride Orders';
+  static const String _rideOrderChannelId = 'gojatra_ride_orders_ring_v2';
+  static const String _rideOrderChannelName = 'New Ride Orders (Ring)';
   static const String _rideOrderChannelDesc =
-      'High-priority sound alert when a new ride request arrives.';
+      'High-priority ringtone alert when a new ride request arrives.';
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -42,6 +42,7 @@ class LocalNotificationService {
           importance: Importance.max,
           playSound: true,
           enableVibration: true,
+          audioAttributesUsage: AudioAttributesUsage.notificationRingtone,
         ),
       );
 
@@ -132,7 +133,7 @@ class LocalNotificationService {
     required double fare,
   }) async {
     if (!_initialized) return;
-    const details = NotificationDetails(
+    final details = NotificationDetails(
       android: AndroidNotificationDetails(
         _rideOrderChannelId,
         _rideOrderChannelName,
@@ -141,6 +142,9 @@ class LocalNotificationService {
         priority: Priority.max,
         playSound: true,
         enableVibration: true,
+        vibrationPattern: Int64List.fromList([0, 600, 300, 600, 300, 600]),
+        audioAttributesUsage: AudioAttributesUsage.notificationRingtone,
+        additionalFlags: Int32List.fromList(<int>[4]), // FLAG_INSISTENT ring
         category: AndroidNotificationCategory.call,
         fullScreenIntent: true,
       ),
@@ -158,6 +162,13 @@ class LocalNotificationService {
     } catch (e) {
       debugPrint('Failed to show ride order notification: $e');
     }
+  }
+
+  Future<void> cancelRideOrderNotification(int rideId) async {
+    if (!_initialized) return;
+    try {
+      await _plugin.cancel(id: 3000 + (rideId % 500));
+    } catch (_) {}
   }
 
   Future<void> cancelSubscriptionExpiryReminder() async {

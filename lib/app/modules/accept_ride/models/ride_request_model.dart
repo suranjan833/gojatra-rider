@@ -11,10 +11,14 @@ class RideRequestModel {
   final int tripDurationMinutes;
   final String pickupAddress;
   final String pickupLandmark;
+  final double? pickupLat;
+  final double? pickupLng;
   final double pickupDistanceKm;
   final int pickupEtaMinutes;
   final String dropoffAddress;
   final String dropoffLandmark;
+  final double? dropLat;
+  final double? dropLng;
   final String paymentMethod;
   final String otp;
   final bool isSurge;
@@ -38,10 +42,14 @@ class RideRequestModel {
     required this.tripDurationMinutes,
     required this.pickupAddress,
     required this.pickupLandmark,
+    this.pickupLat,
+    this.pickupLng,
     required this.pickupDistanceKm,
     required this.pickupEtaMinutes,
     required this.dropoffAddress,
     required this.dropoffLandmark,
+    this.dropLat,
+    this.dropLng,
     required this.paymentMethod,
     required this.otp,
     this.isSurge = false,
@@ -67,12 +75,16 @@ class RideRequestModel {
           int.tryParse('${json['trip_duration_minutes'] ?? 0}') ?? 0,
       pickupAddress: (json['pickup_address'] ?? '').toString(),
       pickupLandmark: (json['pickup_landmark'] ?? '').toString(),
+      pickupLat: double.tryParse('${json['pickup_lat'] ?? ''}'),
+      pickupLng: double.tryParse('${json['pickup_lng'] ?? ''}'),
       pickupDistanceKm:
           double.tryParse('${json['pickup_distance_km'] ?? 0}') ?? 0.0,
       pickupEtaMinutes:
           int.tryParse('${json['pickup_eta_minutes'] ?? 0}') ?? 0,
-      dropoffAddress: (json['dropoff_address'] ?? '').toString(),
+      dropoffAddress: (json['dropoff_address'] ?? json['drop_address'] ?? '').toString(),
       dropoffLandmark: (json['dropoff_landmark'] ?? '').toString(),
+      dropLat: double.tryParse('${json['drop_lat'] ?? ''}'),
+      dropLng: double.tryParse('${json['drop_lng'] ?? ''}'),
       paymentMethod: (json['payment_method'] ?? 'Cash on Drop').toString(),
       otp: (json['otp'] ?? '').toString(),
       isSurge: json['is_surge'] == true,

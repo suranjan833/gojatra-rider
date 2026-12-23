@@ -2,11 +2,14 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../data/config/appcolor.dart';
 import '../../../data/config/app_config.dart';
 import '../../../data/config/app_typography.dart';
+import '../../../data/services/local_notification_service.dart';
 import '../../../data/services/rider_api_service.dart';
 import '../../../routes/app_pages.dart';
 import '../../home/controllers/home_controller.dart';
@@ -31,8 +34,11 @@ class AcceptRideController extends GetxController {
   final remainingSeconds = 20.obs;
   final timerProgress = 1.0.obs;
   final isNavigating = false.obs;
+  final isMapExpanded = false.obs;
   final swipeProgress = 0.0.obs;
   final waitSeconds = 0.obs;
+  final isVerifyingOtp = false.obs;
+  final otpErrorText = ''.obs;
 
   Timer? _countdownTimer;
   Timer? _waitTimer;
@@ -44,7 +50,10 @@ class AcceptRideController extends GetxController {
     if (arg is RideRequestModel) {
       loadNewRequest(arg);
     } else if (arg is Map<String, dynamic>) {
-      loadNewRequest(RideRequestModel.fromJson(arg));
+      loadNewRequest(
+        RideRequestModel.fromJson(arg),
+        arg['status']?.toString(),
+      );
     }
   }
 
@@ -55,12 +64,36 @@ class AcceptRideController extends GetxController {
     super.onClose();
   }
 
-  void loadNewRequest([RideRequestModel? ride]) {
+  void loadNewRequest([RideRequestModel? ride, String? initialStatus]) {
     _countdownTimer?.cancel();
     _waitTimer?.cancel();
     currentRide.value = ride;
 
     if (ride == null) {
+      return;
+    }
+
+    final normalized = (initialStatus ?? '').toLowerCase().trim();
+    if (normalized == 'accepted') {
+      status.value = RideRequestStatus.accepted;
+      isNavigating.value = false;
+      swipeProgress.value = 1.0;
+      return;
+    }
+    if (normalized == 'arrived') {
+      status.value = RideRequestStatus.arrived;
+      isNavigating.value = false;
+      swipeProgress.value = 1.0;
+      waitSeconds.value = 0;
+      _waitTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+        waitSeconds.value++;
+      });
+      return;
+    }
+    if (normalized == 'in_progress') {
+      status.value = RideRequestStatus.inTrip;
+      isNavigating.value = true;
+      swipeProgress.value = 1.0;
       return;
     }
 
@@ -136,6 +169,9 @@ class AcceptRideController extends GetxController {
     HapticFeedback.mediumImpact();
 
     final rideId = int.tryParse(currentRide.value?.id ?? '') ?? 0;
+    if (rideId > 0) {
+      LocalNotificationService.instance.cancelRideOrderNotification(rideId);
+    }
     if (api.authToken != null && api.authToken!.isNotEmpty && rideId > 0) {
       final res = await api.acceptRide(rideId);
       if (!res.success) {
@@ -171,6 +207,10 @@ class AcceptRideController extends GetxController {
     HapticFeedback.lightImpact();
     status.value = RideRequestStatus.declined;
     final rideId = currentRide.value?.id ?? '';
+    final parsedId = int.tryParse(rideId) ?? 0;
+    if (parsedId > 0) {
+      LocalNotificationService.instance.cancelRideOrderNotification(parsedId);
+    }
     if (Get.isRegistered<HomeController>() && rideId.isNotEmpty) {
       Get.find<HomeController>().ignoreRideRequest(rideId);
     }
@@ -217,47 +257,224 @@ class AcceptRideController extends GetxController {
 
   void openOtpPromptDialog() {
     final otpCtrl = TextEditingController();
+    otpErrorText.value = '';
+    isVerifyingOtp.value = false;
+
     Get.dialog(
-      AlertDialog(
-        title: Text('Enter Passenger Start OTP'.tr),
-        content: TextField(
-          controller: otpCtrl,
-          keyboardType: TextInputType.number,
-          maxLength: 4,
-          autofocus: true,
-          decoration: InputDecoration(
-            hintText: '4-digit OTP'.tr,
-            border: const OutlineInputBorder(),
+      Builder(
+        builder: (dialogContext) => Dialog(
+          backgroundColor: AppColors.warmIvory,
+          insetPadding: EdgeInsets.symmetric(horizontal: 22.w),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24.r),
+            side: BorderSide(color: AppColors.warmBeige, width: 1.2.w),
+          ),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 18.h),
+            child: Obx(() {
+              final loading = isVerifyingOtp.value;
+              final err = otpErrorText.value;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 52.r,
+                    height: 52.r,
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryLight,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: AppColors.champagneGold,
+                        width: 1.4.w,
+                      ),
+                    ),
+                    child: Icon(
+                      Iconsax.shield_tick,
+                      size: 24.sp,
+                      color: AppColors.deepForestGreen,
+                    ),
+                  ),
+                  SizedBox(height: 12.h),
+                  Text(
+                    'Enter Passenger Start OTP'.tr,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.headingLarge.copyWith(
+                      fontSize: 17.sp,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.deepForestGreen,
+                    ),
+                  ),
+                  SizedBox(height: 4.h),
+                  Text(
+                    'Ask the passenger for their 4-digit PIN to begin the ride.'
+                        .tr,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11.5.sp,
+                      color: AppColors.softSlate,
+                    ),
+                  ),
+                  SizedBox(height: 16.h),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.softWhite,
+                      borderRadius: BorderRadius.circular(16.r),
+                      border: Border.all(
+                        color: err.isNotEmpty
+                            ? AppColors.error
+                            : AppColors.champagneGold,
+                        width: 1.3.w,
+                      ),
+                    ),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 14.w,
+                      vertical: 4.h,
+                    ),
+                    child: TextField(
+                      controller: otpCtrl,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(4),
+                      ],
+                      textAlign: TextAlign.center,
+                      autofocus: true,
+                      enabled: !loading,
+                      style: TextStyle(
+                        fontSize: 26.sp,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 14.w,
+                        color: AppColors.deepForestGreen,
+                      ),
+                      onChanged: (_) {
+                        if (otpErrorText.value.isNotEmpty) {
+                          otpErrorText.value = '';
+                        }
+                      },
+                      decoration: InputDecoration(
+                        hintText: '• • • •',
+                        hintStyle: TextStyle(
+                          fontSize: 24.sp,
+                          letterSpacing: 10.w,
+                          color: AppColors.softSlate.withValues(alpha: 0.45),
+                        ),
+                        border: InputBorder.none,
+                        counterText: '',
+                      ),
+                    ),
+                  ),
+                  if (err.isNotEmpty) ...[
+                    SizedBox(height: 8.h),
+                    Text(
+                      err,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11.5.sp,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.error,
+                      ),
+                    ),
+                  ],
+                  SizedBox(height: 18.h),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: loading
+                              ? null
+                              : () => Navigator.of(dialogContext).pop(),
+                          style: OutlinedButton.styleFrom(
+                            padding: EdgeInsets.symmetric(vertical: 12.h),
+                            side: BorderSide(color: AppColors.warmBeige),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14.r),
+                            ),
+                          ),
+                          child: Text(
+                            'Cancel'.tr,
+                            style: TextStyle(
+                              fontSize: 13.sp,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.nearBlack,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 10.w),
+                      Expanded(
+                        flex: 2,
+                        child: ElevatedButton(
+                          onPressed: loading
+                              ? null
+                              : () async {
+                                  final code = otpCtrl.text.trim();
+                                  if (code.length != 4) {
+                                    otpErrorText.value =
+                                        'Please enter the 4-digit OTP.'.tr;
+                                    return;
+                                  }
+                                  isVerifyingOtp.value = true;
+                                  otpErrorText.value = '';
+                                  try {
+                                    final ok = await verifyOtpAndStartTrip(
+                                      code,
+                                      closeDialogBeforeToast: () {
+                                        if (dialogContext.mounted) {
+                                          Navigator.of(dialogContext).pop();
+                                        }
+                                      },
+                                    );
+                                    if (!ok) {
+                                      otpErrorText.value =
+                                          'Invalid OTP. Please check with passenger.'
+                                              .tr;
+                                    }
+                                  } finally {
+                                    isVerifyingOtp.value = false;
+                                  }
+                                },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.deepForestGreen,
+                            padding: EdgeInsets.symmetric(vertical: 12.h),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14.r),
+                            ),
+                          ),
+                          child: loading
+                              ? SizedBox(
+                                  width: 18.r,
+                                  height: 18.r,
+                                  child: const CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : Text(
+                                  'Start Ride'.tr,
+                                  style: TextStyle(
+                                    fontSize: 13.5.sp,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            }),
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text('Cancel'.tr),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final code = otpCtrl.text.trim();
-              if (code.length != 4) return;
-              final ok = await verifyOtpAndStartTrip(code);
-              if (ok && Get.isDialogOpen == true) {
-                Get.back();
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.deepForestGreen,
-            ),
-            child: Text(
-              'Start Ride'.tr,
-              style: const TextStyle(color: Colors.white),
-            ),
-          ),
-        ],
       ),
+      barrierDismissible: false,
     );
   }
 
-  Future<bool> verifyOtpAndStartTrip(String otp) async {
+  Future<bool> verifyOtpAndStartTrip(
+    String otp, {
+    VoidCallback? closeDialogBeforeToast,
+  }) async {
     HapticFeedback.mediumImpact();
     final api = RiderApiService.instance;
     final rideId = int.tryParse(currentRide.value?.id ?? '') ?? 0;
@@ -275,6 +492,7 @@ class AcceptRideController extends GetxController {
       }
       _waitTimer?.cancel();
       status.value = RideRequestStatus.inTrip;
+      closeDialogBeforeToast?.call();
       AppConfig.showSuccess(
         title: 'OTP Verified — Trip Started'.tr,
         message: 'Driving to ${currentRide.value?.dropAddress}. Drive safely!',
@@ -286,6 +504,7 @@ class AcceptRideController extends GetxController {
     if (otp == expected) {
       _waitTimer?.cancel();
       status.value = RideRequestStatus.inTrip;
+      closeDialogBeforeToast?.call();
       AppConfig.showSuccess(
         title: 'OTP Verified — Trip Started'.tr,
         message: 'Driving to ${currentRide.value?.dropAddress}. Drive safely!',
@@ -321,29 +540,62 @@ class AcceptRideController extends GetxController {
       }
     }
     status.value = RideRequestStatus.completed;
-    AppConfig.showSuccess(
-      title: 'Trip Completed Successfully'.tr,
-      message:
-          '₹@amount earned. Added to your daily balance.'.trParams({
-        'amount': currentRide.value?.fareAmount.toStringAsFixed(2) ?? '0.00',
-      }),
-    );
     if (Get.isRegistered<HomeController>()) {
-      Get.find<HomeController>().handleSubscriptionAfterRideEnd();
+      final home = Get.find<HomeController>();
+      if (rideId > 0) {
+        home.ignoreRideRequest('$rideId');
+      }
+      await home.handleSubscriptionAfterRideEnd();
+      await home.refreshDashboard();
     }
+    Future.delayed(const Duration(milliseconds: 1200), () {
+      if (Get.currentRoute == Routes.ACCEPT_RIDE) {
+        Get.until(
+          (route) => route.settings.name == Routes.HOME || route.isFirst,
+        );
+      }
+      AppConfig.showSuccess(
+        title: 'Trip Completed Successfully'.tr,
+        message: '₹@amount earned. Added to your daily balance.'.trParams({
+          'amount': currentRide.value?.fareAmount.toStringAsFixed(2) ?? '0.00',
+        }),
+      );
+    });
   }
 
   void openEmergencySos() {
     Get.toNamed(Routes.SAFETY_CENTRE);
   }
 
-  void callPassenger() {
+  Future<void> callPassenger() async {
     HapticFeedback.lightImpact();
-    final phone = currentRide.value?.passengerPhone ?? '';
-    AppConfig.showInfo(
-      title: 'Calling Passenger'.tr,
-      message: 'Connecting call to @phone...'.trParams({'phone': phone}),
-    );
+    final raw = (currentRide.value?.passengerPhone ?? '').trim();
+    final phone = raw.replaceAll(RegExp(r'[^0-9+]'), '');
+    if (phone.isEmpty) {
+      AppConfig.showError(
+        title: 'Unavailable'.tr,
+        message: 'Passenger phone number is not available.'.tr,
+      );
+      return;
+    }
+    final uri = Uri(scheme: 'tel', path: phone);
+    try {
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched) {
+        AppConfig.showError(
+          title: 'Dialer Unavailable'.tr,
+          message: 'Could not open phone dialer for $phone.'.tr,
+        );
+      }
+    } catch (_) {
+      AppConfig.showError(
+        title: 'Dialer Unavailable'.tr,
+        message: 'Could not open phone dialer for $phone.'.tr,
+      );
+    }
   }
 
   void chatPassenger() {
@@ -358,29 +610,235 @@ class AcceptRideController extends GetxController {
 
   void cancelAcceptedRide() {
     HapticFeedback.mediumImpact();
-    Get.defaultDialog(
-      title: 'Cancel Ride?'.tr,
-      titleStyle: AppTypography.headingLarge.copyWith(fontSize: 18.sp),
-      middleText: 'Frequent cancellations affect your Captain acceptance score. Are you sure you want to cancel this ride?'.tr,
-      middleTextStyle: AppTypography.cardDetails.copyWith(fontSize: 13.sp),
-      backgroundColor: AppColors.softWhite,
-      radius: 18.r,
-      textConfirm: 'Yes, Cancel'.tr,
-      textCancel: 'Keep Ride'.tr,
-      confirmTextColor: Colors.white,
-      buttonColor: AppColors.error,
-      cancelTextColor: AppColors.nearBlack,
-      onConfirm: () {
-        Get.back();
-        status.value = RideRequestStatus.declined;
-        if (Get.isRegistered<HomeController>()) {
-          Get.find<HomeController>().handleSubscriptionAfterRideEnd();
-        }
-        AppConfig.showWarning(
-          title: 'Trip Cancelled'.tr,
-          message: 'Trip was cancelled. Returning to duty radar.'.tr,
-        );
-      },
+    final reasons = [
+      'Passenger not reachable',
+      'Too far from pickup',
+      'Vehicle issue',
+      'Traffic / road blocked',
+    ];
+    final selectedReason = reasons.first.obs;
+    final isCancelling = false.obs;
+
+    Get.dialog(
+      Builder(
+        builder: (dialogContext) => Dialog(
+          backgroundColor: AppColors.warmIvory,
+          insetPadding: EdgeInsets.symmetric(horizontal: 22.w),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24.r),
+            side: BorderSide(color: AppColors.warmBeige, width: 1.2.w),
+          ),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 18.h),
+            child: Obx(() {
+              final loading = isCancelling.value;
+              final chosen = selectedReason.value;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 52.r,
+                    height: 52.r,
+                    decoration: BoxDecoration(
+                      color: AppColors.error.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: AppColors.error.withValues(alpha: 0.35),
+                        width: 1.2.w,
+                      ),
+                    ),
+                    child: Icon(
+                      Iconsax.close_circle,
+                      size: 26.sp,
+                      color: AppColors.error,
+                    ),
+                  ),
+                  SizedBox(height: 12.h),
+                  Text(
+                    'Cancel This Ride?'.tr,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.headingLarge.copyWith(
+                      fontSize: 17.sp,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.nearBlack,
+                    ),
+                  ),
+                  SizedBox(height: 4.h),
+                  Text(
+                    'Frequent cancellations may lower your Captain acceptance score.'
+                        .tr,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11.5.sp,
+                      color: AppColors.softSlate,
+                    ),
+                  ),
+                  SizedBox(height: 14.h),
+                  ...reasons.map((reason) {
+                    final isSel = chosen == reason;
+                    return GestureDetector(
+                      onTap: loading
+                          ? null
+                          : () => selectedReason.value = reason,
+                      child: Container(
+                        width: double.infinity,
+                        margin: EdgeInsets.only(bottom: 8.h),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 12.w,
+                          vertical: 10.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isSel
+                              ? AppColors.error.withValues(alpha: 0.08)
+                              : AppColors.softWhite,
+                          borderRadius: BorderRadius.circular(12.r),
+                          border: Border.all(
+                            color: isSel
+                                ? AppColors.error
+                                : AppColors.warmBeige,
+                            width: isSel ? 1.3.w : 1.w,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              isSel
+                                  ? Icons.radio_button_checked
+                                  : Icons.radio_button_off,
+                              size: 16.sp,
+                              color: isSel
+                                  ? AppColors.error
+                                  : AppColors.softSlate,
+                            ),
+                            SizedBox(width: 8.w),
+                            Expanded(
+                              child: Text(
+                                reason.tr,
+                                style: TextStyle(
+                                  fontSize: 12.5.sp,
+                                  fontWeight: isSel
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: AppColors.nearBlack,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                  SizedBox(height: 10.h),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: loading
+                              ? null
+                              : () => Navigator.of(dialogContext).pop(),
+                          style: OutlinedButton.styleFrom(
+                            padding: EdgeInsets.symmetric(vertical: 12.h),
+                            side: BorderSide(color: AppColors.warmBeige),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14.r),
+                            ),
+                          ),
+                          child: Text(
+                            'Keep Ride'.tr,
+                            style: TextStyle(
+                              fontSize: 13.sp,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.nearBlack,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 10.w),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: loading
+                              ? null
+                              : () async {
+                                  isCancelling.value = true;
+                                  try {
+                                    final api = RiderApiService.instance;
+                                    final rideId =
+                                        int.tryParse(
+                                          currentRide.value?.id ?? '',
+                                        ) ??
+                                        0;
+                                    if (api.authToken != null &&
+                                        api.authToken!.isNotEmpty &&
+                                        rideId > 0) {
+                                      await api.updateRideStatus(
+                                        rideId,
+                                        'cancelled',
+                                        reason: chosen,
+                                      );
+                                    }
+                                    status.value = RideRequestStatus.declined;
+                                    if (dialogContext.mounted) {
+                                      Navigator.of(dialogContext).pop();
+                                    }
+                                    if (Get.isRegistered<HomeController>()) {
+                                      final home = Get.find<HomeController>();
+                                      if (rideId > 0) {
+                                        home.ignoreRideRequest('$rideId');
+                                      }
+                                      await home
+                                          .handleSubscriptionAfterRideEnd();
+                                      await home.refreshDashboard();
+                                    }
+                                    Get.until(
+                                      (route) =>
+                                          route.settings.name == Routes.HOME ||
+                                          route.isFirst,
+                                    );
+                                    AppConfig.showWarning(
+                                      title: 'Trip Cancelled'.tr,
+                                      message:
+                                          'Trip was cancelled. Returning to duty radar.'
+                                              .tr,
+                                    );
+                                  } finally {
+                                    isCancelling.value = false;
+                                  }
+                                },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.error,
+                            padding: EdgeInsets.symmetric(vertical: 12.h),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14.r),
+                            ),
+                          ),
+                          child: loading
+                              ? SizedBox(
+                                  width: 18.r,
+                                  height: 18.r,
+                                  child: const CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : Text(
+                                  'Yes, Cancel'.tr,
+                                  style: TextStyle(
+                                    fontSize: 13.sp,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            }),
+          ),
+        ),
+      ),
+      barrierDismissible: false,
     );
   }
 }
